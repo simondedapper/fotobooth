@@ -71,6 +71,14 @@ body.vol #beheer{display:none}
 #testqr{display:block;width:210px;margin-top:16px;border-radius:8px}
 #nogrij{margin-top:20px}#nogtekst{margin-bottom:10px}
 a.knop{text-decoration:none;display:inline-flex;align-items:center;min-height:48px}
+#kies{background:var(--bg);z-index:35;display:grid;place-items:center;padding:24px;overflow:auto}
+#kiesvorm{width:min(560px,100%)}
+#kies h1{font:400 min(9vw,52px)/1.1 Limelight;margin-bottom:24px}
+#kies label{font-size:22px;margin-bottom:8px}
+#kies input{width:100%;min-height:68px;font-size:26px;color:#1a1816;background:#fff;border:0;border-radius:12px;padding:14px 18px 8px;margin-bottom:16px;user-select:text;-webkit-user-select:text}
+#kies .knop{font-size:22px;min-height:64px;width:100%}
+#kies #kiesbeheer{font-size:17px;min-height:48px}
+#kiesstand{min-height:28px;margin:16px 0;font-size:19px}
 #beheren{background:#f6f1e7;color:#26231f;--main:#26231f;--ink:#fff;overflow:auto;padding:32px 24px 60px;z-index:40}
 #beheren>div{max-width:860px;margin:0 auto}
 #beheren h1{font:400 40px/1.1 Limelight;margin-bottom:8px}
@@ -127,6 +135,7 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
   <div id="beheer">
     <button id="feest" class="knop">Volledig scherm</button>
     <button id="open" class="knop lijn">Aanpassen</button>
+    <button id="andere" class="knop lijn">Andere activiteit</button>
     <button id="naarbeheer" class="knop lijn enkelbeheer">Activiteiten</button>
   </div>
   <button id="go">Start<small>of druk op spatie</small></button>
@@ -205,15 +214,25 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
   </div>
 </div>
 
+<div id="kies" class="scherm" hidden><form id="kiesvorm">
+  <h1>Welkom bij de fotobooth</h1>
+  <label for="kiesnaam">Hoe heet jullie activiteit?</label>
+  <input type="text" id="kiesnaam" maxlength="60" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="go">
+  <button class="knop">Naar de fotobooth</button>
+  <p id="kiesstand" role="status"></p>
+  <button type="button" id="kiesbeheer" class="knop lijn enkelbeheer">Activiteiten beheren</button>
+</form></div>
 <div id="beheren" class="scherm" hidden><div>
   <h1>Activiteiten</h1>
   <p>Elke activiteit heeft een eigen link, een eigen kader en een eigen map op je Google Drive.</p>
+  <p style="margin-top:20px"><button class="knop" id="algemeen">Kopieer de link voor gasten</button></p>
+  <p class="uitleg">Gasten vullen daar de naam van de activiteit in. Je kan ook de link van één activiteit doorsturen, dan hoeft dat niet.</p>
   <form id="nieuw"><label><span>Nieuwe activiteit</span><input type="text" id="nieuwnaam" maxlength="60" autocomplete="off"></label><button class="knop">Maken</button></form>
   <p id="beheerstand" role="status"></p>
   <div id="acts"></div>
   <p style="margin-top:20px"><a id="hoofdmap" class="knop lijn" target="_blank" rel="noopener" hidden>Open de hoofdmap op Drive</a></p>
 </div></div>
-<div id="melding"><div><h2 id="fouttitel">Klaar voor de fotobooth?</h2><p id="fout">Zet eerst de camera aan. Kies in het venster dat verschijnt voor toestaan.</p><button id="opnieuw" class="knop">Camera aanzetten</button><button id="kopie" class="knop lijn" hidden>Kopieer de link</button><p id="detail"></p></div></div>
+<div id="melding"><div><h2 id="fouttitel">Klaar voor de fotobooth?</h2><p id="fout">Zet eerst de camera aan. Kies in het venster dat verschijnt voor toestaan.</p><button id="opnieuw" class="knop">Camera aanzetten</button><button id="naam" class="knop" hidden>Naam invullen</button><button id="kopie" class="knop lijn" hidden>Kopieer de link</button><p id="detail"></p></div></div>
 <div id="flits"></div>
 
 <script>//---------------------------------------------------------------------
@@ -2741,7 +2760,7 @@ $('terug').onclick=()=>toon('start');
 $('stop').onclick=()=>{ronde_++;bezig=0;$('flits').className='';toon('start')};
 $('opnieuw').onclick=async()=>{const b=$('opnieuw');b.disabled=true;b.textContent='Even proberen';onthoudCam(true);await startCamera();b.disabled=false};
 $('kopie').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('kopie').textContent='Link gekopieerd'}catch{$('detail').textContent=location.href}};
-addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&A&&$('maak').hidden&&$('beheren').hidden&&$('melding').hidden){if(e.target.closest?.('button')&&e.target.id!=='go'&&e.target.id!=='nogeens')if(e.code==='Enter')return;e.preventDefault();if(!e.repeat)fotos()}});
+addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&A&&$('maak').hidden&&$('kies').hidden&&$('beheren').hidden&&$('melding').hidden){if(e.target.closest?.('button')&&e.target.id!=='go'&&e.target.id!=='nogeens')if(e.code==='Enter')return;e.preventDefault();if(!e.repeat)fotos()}});
 addEventListener('contextmenu',e=>e.preventDefault());
 $('feest').onclick=()=>document.documentElement.requestFullscreen({navigationUI:'hide'});
 document.addEventListener('fullscreenchange',()=>document.body.classList.toggle('vol',!!document.fullscreenElement));
@@ -2811,19 +2830,33 @@ async function toonBeheer(){
 $('nieuw').onsubmit=async e=>{e.preventDefault();const naam=$('nieuwnaam').value.trim(),b=$('nieuw').querySelector('button');if(!naam||b.disabled)return;
   b.disabled=true;$('beheerstand').textContent='De map wordt gemaakt.';
   try{const a=await vraag({actie:'nieuw',beheer,naam});acts.unshift(a);toonActs();$('nieuwnaam').value='';$('beheerstand').textContent=`${a.naam} is klaar.`}
-  catch(e){$('beheerstand').textContent='Dat lukte niet. Probeer opnieuw.'}
+  catch(e){$('beheerstand').textContent=/bestaat al/.test(e.message)?'Er is al een activiteit met die naam. Kies een andere naam.':'Dat lukte niet. Probeer opnieuw.'}
   b.disabled=false};
-$('naarbeheer').onclick=()=>{history.replaceState(null,'',location.pathname);naarLink()};
-async function geenToegang(t,x){$('beheren').hidden=true;$('fouttitel').textContent=t;$('fout').textContent=x;$('opnieuw').hidden=$('kopie').hidden=true;$('detail').textContent='';$('melding').hidden=false}
+$('naarbeheer').onclick=$('kiesbeheer').onclick=()=>{location.hash='beheer'};
+$('naam').onclick=$('andere').onclick=()=>{location.hash=''};
+$('algemeen').onclick=async()=>{const l=location.origin+location.pathname;try{await navigator.clipboard.writeText(l);$('algemeen').textContent='Link gekopieerd'}catch{$('algemeen').textContent=l}};
+async function toonKies(){
+  if(ot)await stuurOntwerp();
+  A=null;S=begin();kleuren();document.title='Fotobooth';$('beheren').hidden=$('melding').hidden=true;$('kiesnaam').value='';$('kiesstand').textContent='';$('kies').hidden=false;$('kiesnaam').focus();
+}
+$('kiesvorm').onsubmit=async e=>{e.preventDefault();const naam=$('kiesnaam').value.trim(),b=$('kiesvorm').querySelector('button');if(b.disabled)return;
+  if(!naam){$('kiesstand').textContent='Vul eerst de naam van jullie activiteit in.';return}
+  b.disabled=true;$('kiesstand').textContent='Even zoeken.';
+  try{const j=await vraag({actie:'zoek',naam});location.hash=j.slug+'.'+j.code}
+  catch(e){$('kiesstand').textContent=/onbekende activiteit/.test(e.message)?'Die activiteit bestaat niet. Kijk na of je de naam juist hebt getypt.':/wachten/.test(e.message)?'Er zijn te veel foute pogingen. Probeer over een minuut opnieuw.':'Het lukt nu niet. Kijk of je internet hebt en probeer opnieuw.'}
+  b.disabled=false};
+async function geenToegang(t,x){$('beheren').hidden=true;$('fouttitel').textContent=t;$('fout').textContent=x;$('opnieuw').hidden=$('kopie').hidden=true;$('naam').hidden=false;$('detail').textContent='';$('melding').hidden=false}
 async function naarLink(){
-  const m=location.hash.slice(1).match(/^([a-z0-9-]+)\.(\w+)$/);
-  if(m?.[1]==='beheer'){bewaarplek.beheer=m[2];history.replaceState(null,'',location.pathname)}
-  beheer=bewaarplek.beheer;document.body.classList.toggle('gast',!beheer);
-  if(!m||m[1]==='beheer'){if(beheer)return toonBeheer();return geenToegang('Welkom bij de fotobooth','Open de fotobooth met de volledige link die je gekregen hebt.')}
-  $('beheren').hidden=true;$('opnieuw').hidden=false;
+  const h=location.hash.slice(1),m=h.match(/^([a-z0-9-]+)\.(\w+)$/);
+  if(m?.[1]==='beheer'){bewaarplek.beheer=m[2];history.replaceState(null,'','#beheer')}
+  beheer=bewaarplek.beheer;document.body.classList.toggle('gast',!beheer);toon('start');$('kies').hidden=true;
+  if(beheer&&(h==='beheer'||m?.[1]==='beheer'))return toonBeheer();
+  if(!h||h==='beheer')return toonKies();
+  if(!m)return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.');
+  $('beheren').hidden=true;$('opnieuw').hidden=false;$('naam').hidden=true;
   const slug=m[1],oud=await lees('S:'+slug).catch(()=>null),cam=await lees('camera').catch(()=>null);let naam=oud?.naam||slug;
   try{const j=await vraag({actie:'open',slug,code:m[2]});naam=j.naam;S={...beginVoor(naam),...j.ontwerp}}
-  catch(e){if(/onbekende activiteit/.test(e.message))return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of vraag een nieuwe.');S={...beginVoor(naam),...oud}}
+  catch(e){if(/onbekende activiteit/.test(e.message))return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.');S={...beginVoor(naam),...oud}}
   S.camera=cam;S.naam=naam;A={slug,code:m[2],naam};document.title='Fotobooth '+naam;schrijf('S:'+slug,S).catch(console.warn);
   kleuren();toon('start');rijLeeg();
   if(stroom){$('melding').hidden=true;return}
