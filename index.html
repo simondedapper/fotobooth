@@ -2586,6 +2586,16 @@ async function beeldVan(s){const u=s.eigen||svgUrl(s.f);if(!beelden.has(u)){cons
 /* ---------- strip tekenen ---------- */
 function lot(z){return()=>{z=z*16807%2147483647;return z/2147483647}}
 function ronde(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+/* getekende voorbeeldfoto's, enkel te zien bij Aanpassen (nooit op een echte strip) */
+const voorbeelden=[];
+function voorbeeldFoto(i){
+  if(voorbeelden[i])return voorbeelden[i];
+  const c=document.createElement('canvas');c.width=FOTO.w;c.height=FOTO.h;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,c.width,c.height);
+  g.addColorStop(0,['#5b2333','#22405c','#3d3a1e'][i]);g.addColorStop(1,'#111');x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
+  for(let n=0;n<4;n++){const y=n*i%3*40;x.fillStyle=['#e8b796','#c98d63','#f0c8a8','#8f5a3a'][n];x.beginPath();x.arc(200+n*265,360+y,95,0,7);x.fill();x.fillStyle=['#3a6ea5','#d9c9a3','#4d5b3c','#222'][n];x.fillRect(80+n*265,470+y,240,500)}
+  x.fillStyle='#fff';x.textAlign='center';x.font='700 120px "Josefin Sans"';x.fillText('Foto '+(i+1),c.width/2,180);
+  return voorbeelden[i]=c;
+}
 async function tekenStrip(cv,fotos,breed=W,gekozen=-1){
   await Promise.all([document.fonts.load(`40px "${S.font}"`),document.fonts.load('40px "Josefin Sans"'),document.fonts.load('700 40px "Josefin Sans"')]);
   const st=await Promise.all(S.stickers.map(beeldVan));
@@ -2622,7 +2632,7 @@ async function tekenStrip(cv,fotos,breed=W,gekozen=-1){
     c.fillStyle=scheef?'#fff':S.main;ronde(c,-b/2-rand,-h/2-rand,b+2*rand,h+2*rand,scheef?3:20);c.fill();c.shadowColor='transparent';
     ronde(c,-b/2,-h/2,b,h,scheef?1:12);c.clip();
     if(fotos&&fotos[i])c.drawImage(fotos[i],-b/2,-h/2,b,h);
-    else{c.fillStyle=['#8d8a84','#7d7a75','#98958f'][i];c.fillRect(-b/2,-h/2,b,h);c.fillStyle='#fff';c.font='700 80px "Josefin Sans"';c.fillText('Foto '+(i+1),0,28)}
+    else if(!fotos)c.drawImage(voorbeeldFoto(i),-b/2,-h/2,b,h);
     c.restore();
   }
   S.stickers.forEach((s,i)=>{const im=st[i];if(!im)return;const v=s.s/Math.max(im.naturalWidth,im.naturalHeight),w=im.naturalWidth*v,h=im.naturalHeight*v;
@@ -2904,7 +2914,7 @@ async function naarLink(){
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='e0f45e865fa6';
+const VERSIE='8ef77d16c303';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
