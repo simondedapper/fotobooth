@@ -86,6 +86,7 @@ a.knop{text-decoration:none;display:inline-flex;align-items:center;min-height:48
 #beheren form label{flex:1;min-width:220px}
 .act{border-top:1px solid #26231f33;padding:20px 0}
 .act h2{font-size:24px;margin-bottom:10px}
+#beheren .act form{margin:0 0 10px}
 body.gast .enkelbeheer{display:none}
 #balk{height:5px;background:color-mix(in srgb,var(--main) 25%,transparent);border-radius:9px;overflow:hidden}
 #balk i{display:block;height:100%;background:var(--acc);transform-origin:left}
@@ -2818,7 +2819,18 @@ function toonActs(){
     const o=document.createElement('a');o.className='knop';o.href=linkVan(a);o.textContent='Open de fotobooth';
     const k=document.createElement('button');k.className='knop lijn';k.textContent='Kopieer de link';k.onclick=async()=>{try{await navigator.clipboard.writeText(linkVan(a));k.textContent='Link gekopieerd'}catch{k.textContent=linkVan(a)}};
     const m=document.createElement('a');m.className='knop lijn';m.href=a.map;m.target='_blank';m.rel='noopener';m.textContent='Map op Drive';
-    r.append(o,k,m);d.append(h,r);return d}));
+    const w=document.createElement('button');w.className='knop lijn';w.textContent='Naam wijzigen';w.onclick=()=>hernoem(a,d,h,r);
+    r.append(o,k,w,m);d.append(h,r);return d}));
+}
+function hernoem(a,d,h,r){
+  const f=document.createElement('form'),l=document.createElement('label'),t=document.createElement('span'),i=document.createElement('input'),ok=document.createElement('button'),nee=document.createElement('button'),p=document.createElement('p');
+  t.textContent='Nieuwe naam';i.type='text';i.maxLength=60;i.autocomplete='off';i.value=a.naam;l.append(t,i);ok.className='knop';ok.textContent='Bewaren';nee.type='button';nee.className='knop lijn';nee.textContent='Annuleren';p.setAttribute('role','status');
+  f.append(l,ok,nee);h.hidden=r.hidden=true;d.append(f,p);i.focus();i.select();
+  const dicht=()=>{f.remove();p.remove();h.hidden=r.hidden=false};nee.onclick=dicht;i.onkeydown=e=>{if(e.key==='Escape'&&!ok.disabled)dicht()};
+  f.onsubmit=async e=>{e.preventDefault();const naam=i.value.trim();if(ok.disabled)return;if(!naam){p.textContent='Vul eerst een naam in.';return}if(naam===a.naam)return dicht();
+    ok.disabled=nee.disabled=true;p.textContent='De naam wordt veranderd.';
+    try{a.naam=(await vraag({actie:'hernoem',beheer,slug:a.slug,naam})).naam;h.textContent=a.naam;dicht();$('beheerstand').textContent=`De naam is nu ${a.naam}. Gasten vullen vanaf nu deze naam in.`}
+    catch(e){p.textContent=/bestaat al/.test(e.message)?'Er is al een activiteit met die naam. Kies een andere naam.':/ontbreekt/.test(e.message)?'Gebruik minstens één letter of cijfer.':'Dat lukte niet. Probeer opnieuw.';ok.disabled=nee.disabled=false}}
 }
 async function toonBeheer(){
   if(ot)await stuurOntwerp();
@@ -2869,7 +2881,7 @@ async function naarLink(){
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='907443f93b53';
+const VERSIE='6bb802e3d3ed';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
