@@ -2668,7 +2668,7 @@ let ac;function piep(f,d=.12,v=.25){if(!S.geluid)return;try{ac??=new AudioContex
 
 /* ---------- bewaren ---------- */
 const twee=n=>String(n).padStart(2,'0');
-function naam(){const d=new Date();return`fotobooth_${d.getFullYear()}-${twee(d.getMonth()+1)}-${twee(d.getDate())}_${twee(d.getHours())}u${twee(d.getMinutes())}-${twee(d.getSeconds())}_${Math.random().toString(36).slice(2,6).padEnd(4,'0')}.jpg`}
+function naam(){const[d,t]=new Date().toLocaleString('sv-SE',{timeZone:'Europe/Brussels'}).split(' '),[u,m,c]=t.split(':');return`fotobooth_${d}_${u}u${m}-${c}_${Math.random().toString(36).slice(2,6).padEnd(4,'0')}.jpg`}
 /* via de koppeling mag een foto hoogstens zo'n 750 kB zijn */
 async function jpeg(cv){for(const q of[.92,.86,.8,.72,.6,.45]){const b=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',q));if(!b)throw new Error('geen beeld');if(b.size<740000||q===.45)return b}}
 
@@ -2881,7 +2881,7 @@ async function naarLink(){
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='6bb802e3d3ed';
+const VERSIE='ca6f21b5c9e2';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
