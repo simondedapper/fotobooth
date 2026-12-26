@@ -27,11 +27,11 @@ button{cursor:pointer;border:0;background:none;min-height:48px}
 
 /* podium: camerabeeld, gedeeld door startscherm en fotograferen */
 #podium{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:28px;padding:24px}
-#beeld{grid-column:2;position:relative;height:min(calc(100vh - 48px),calc((100vw - 420px)*.75));aspect-ratio:4/3;background:#0006;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px var(--main),0 0 0 11px var(--bg),0 0 0 13px var(--main)}
+#beeld{grid-column:2;position:relative;height:min(calc(100vh - 48px),calc((100vw - 420px)*2/3));aspect-ratio:3/2;background:#0006;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px var(--main),0 0 0 11px var(--bg),0 0 0 13px var(--main)}
 video{width:100%;height:100%;object-fit:cover;display:block}
 video.spiegel{transform:scaleX(-1)}
 #vakjes{grid-column:3;display:flex;flex-direction:column;gap:16px;width:150px}
-.vak{aspect-ratio:4/3;border:2px dashed color-mix(in srgb,var(--main) 55%,transparent);border-radius:6px;display:grid;place-items:center;font:400 34px/1 Limelight;overflow:hidden}
+.vak{aspect-ratio:3/2;border:2px dashed color-mix(in srgb,var(--main) 55%,transparent);border-radius:6px;display:grid;place-items:center;font:400 34px/1 Limelight;overflow:hidden}
 .vak.nu{border:3px solid var(--acc);color:var(--acc)}
 .vak canvas{width:100%;height:100%;display:block}
 #tel{position:absolute;top:2%;left:0;right:0;text-align:center;font:400 min(30vh,24vw)/1 Limelight;color:#fff;-webkit-text-stroke:.035em var(--ink);paint-order:stroke fill;pointer-events:none}
@@ -98,7 +98,7 @@ body.gast .enkelbeheer{display:none}
 /* aanpassen */
 #maak{display:grid;grid-template-columns:auto 1fr;background:#f6f1e7;color:#26231f;--main:#26231f;--ink:#fff;z-index:30}
 #werk{height:100vh;padding:2.5vh 3vw;background:#dcd4c5;display:grid;place-items:center}
-#werk canvas{height:95vh;touch-action:none;box-shadow:0 8px 26px #0004;cursor:grab}
+#werk canvas{height:min(95vh,90vw);touch-action:none;box-shadow:0 8px 26px #0004;cursor:grab}
 #paneel{height:100vh;overflow:auto;padding:26px 34px 60px;touch-action:pan-y}
 #paneel header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:8px}
 #paneel h1{font:400 34px/1.1 Limelight}
@@ -162,6 +162,7 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
     <section class="enkelbeheer">
       <h2>Stijl</h2>
       <div class="rij" id="themas"></div>
+      <label style="display:block;margin-top:14px"><span>Foto's op de strip</span><select data-k="vorm"><option value="recht">Recht onder elkaar</option><option value="scheef">Scheef over elkaar</option></select></label>
       <div class="rij" style="margin-top:14px">
         <label><span>Achtergrond</span><input type="color" data-k="bg"></label>
         <label><span>Tekst en rand</span><input type="color" data-k="main"></label>
@@ -171,6 +172,7 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
     </section>
     <section class="enkelbeheer">
       <h2>Tekst</h2>
+      <p class="uitleg" style="margin-bottom:12px">Laat je een veld leeg, dan worden de foto's groter.</p>
       <div class="velden">
         <label><span>Klein, bovenaan</span><input type="text" data-k="t1" maxlength="40"></label>
         <label><span>Groot, bovenaan</span><input type="text" data-k="t2" maxlength="20"></label>
@@ -2538,7 +2540,9 @@ var qrcode = function() {
 <script>
 'use strict';
 const $=id=>document.getElementById(id), wacht=ms=>new Promise(r=>setTimeout(r,ms));
-const W=1200,H=3600,FOTO={x:80,w:1040,h:780,y:i=>520+i*830};
+const W=1200,H=2400,FOTO={w:1200,h:800}; // strip twee keer zo hoog als breed, dat vult een gsm-scherm
+/* kaders van voor de bredere strip (zonder 'vorm') waren 3600 hoog */
+const naarNieuw=o=>!o||o.vorm?o:{...o,vorm:'recht',stickers:(o.stickers||[]).map(s=>({...s,y:Math.round(s.y*2/3),s:Math.round(s.s*.8)}))};
 
 /* ---------- instellingen ---------- */
 const THEMAS={
@@ -2547,12 +2551,12 @@ const THEMAS={
   Zwartgoud:{bg:'#131211',main:'#e6bf6a',acc:'#ffffff',patroon:'stralen'},
   Feestje:{bg:'#fff1dc',main:'#c81d3f',acc:'#12877b',patroon:'confetti'}
 };
-const begin=()=>({...THEMAS.Bubbels,t1:'Op naar',t2:'2027',t3:'Gelukkig Nieuwjaar',t4:'31 december 2026',font:'Limelight',
+const begin=()=>({...THEMAS.Bubbels,vorm:'recht',t1:'Op naar',t2:'2027',t3:'Gelukkig Nieuwjaar',t4:'31 december 2026',font:'Limelight',
   tel:3,pauze:3,flits:450,geluid:true,spiegel:false,camera:null,
-  stickers:[{f:'vuurwerk',x:155,y:235,s:210,r:0},{f:'vuurwerk',x:1045,y:235,s:210,r:20},{f:'glazen',x:1010,y:2990,s:330,r:8},{f:'ster',x:95,y:1320,s:150,r:0},{f:'ster',x:1105,y:2150,s:130,r:0},{f:'ballon',x:135,y:3010,s:330,r:-8}]});
+  stickers:[{f:'vuurwerk',x:150,y:160,s:170,r:0},{f:'vuurwerk',x:1050,y:160,s:170,r:20},{f:'glazen',x:1050,y:2010,s:250,r:8},{f:'ster',x:110,y:900,s:120,r:0},{f:'ster',x:1095,y:1430,s:105,r:0},{f:'ballon',x:140,y:2010,s:260,r:-8}]});
 // een andere activiteit dan oudejaar begint met een neutraal kader
 const beginVoor=n=>/oudejaar|nieuwjaar|oud en nieuw|silvester/i.test(n)?begin():{...begin(),...THEMAS.Feestje,t1:'',t2:n,t3:'Fotobooth',t4:new Date().toLocaleDateString('nl-BE',{day:'numeric',month:'long',year:'numeric'}),
-  stickers:[{f:'ballon',x:135,y:3010,s:330,r:-8},{f:'discobal',x:1040,y:2990,s:300,r:0},{f:'ster',x:95,y:1320,s:150,r:0},{f:'ster',x:1105,y:2150,s:130,r:0}]};
+  stickers:[{f:'ballon',x:140,y:2010,s:260,r:-8},{f:'discobal',x:1055,y:2000,s:230,r:0},{f:'ster',x:110,y:900,s:120,r:0},{f:'ster',x:1095,y:1430,s:105,r:0}]};
 let S=begin();
 
 /* kleine opslag in de browser (instellingen, eigen figuren, gekozen map) */
@@ -2586,33 +2590,39 @@ async function tekenStrip(cv,fotos,breed=W,gekozen=-1){
   await Promise.all([document.fonts.load(`40px "${S.font}"`),document.fonts.load('40px "Josefin Sans"'),document.fonts.load('700 40px "Josefin Sans"')]);
   const st=await Promise.all(S.stickers.map(beeldVan));
   const c=cv.getContext('2d'),k=breed/W;
-  if(cv.width!==breed){cv.width=breed;cv.height=breed*3}
+  if(cv.width!==breed){cv.width=breed;cv.height=breed*2}
   c.setTransform(k,0,0,k,0,0);
   c.fillStyle=S.bg;c.fillRect(0,0,W,H);
   if(S.patroon==='stralen'){
     c.save();c.globalAlpha=.13;c.fillStyle=S.main;
-    for(const [cy,van] of [[500,180],[3010,0]]){c.save();c.beginPath();van?c.rect(0,0,W,500):c.rect(0,3010,W,590);c.clip();
-      for(let i=0;i<18;i+=2){c.beginPath();c.moveTo(600,cy);c.arc(600,cy,1200,rad(van+i*10),rad(van+i*10+10));c.fill()}c.restore()}
+    for(let i=0;i<36;i+=2){c.beginPath();c.moveTo(600,1200);c.arc(600,1200,1400,rad(i*10),rad(i*10+10));c.fill()}
     c.restore();
   }else if(S.patroon==='confetti'){
     const r=lot(2027);
-    for(let i=0;i<330;i++){const x=r()*W,y=r()*H;c.save();c.translate(x,y);c.rotate(r()*7);c.globalAlpha=.8;c.fillStyle=r()<.5?S.main:S.acc;
+    for(let i=0;i<220;i++){const x=r()*W,y=r()*H;c.save();c.translate(x,y);c.rotate(r()*7);c.globalAlpha=.8;c.fillStyle=r()<.5?S.main:S.acc;
       if(r()<.4){c.beginPath();c.arc(0,0,7+r()*5,0,7);c.fill()}else c.fillRect(-13,-5,26,10);c.restore()}
   }
   c.strokeStyle=S.main;c.lineWidth=8;c.strokeRect(28,28,W-56,H-56);c.lineWidth=3;c.strokeRect(46,46,W-92,H-92);
   c.textAlign='center';c.textBaseline='alphabetic';c.lineJoin='round';
   const tk=(t,y,max,g,f,kl,vet)=>{c.save();c.fillStyle=kl;c.strokeStyle=S.bg;c.lineWidth=vet;c.font=`${g}px "${f}"`;
     const b=c.measureText(t).width;if(b>max)c.font=`${Math.floor(g*max/b)}px "${f}"`;c.strokeText(t,600,y);c.fillText(t,600,y);c.restore()};
-  tk(S.t1,150,760,58,'Josefin Sans',S.main,16);
-  tk(S.t2,425,640,290,S.font,S.main,26);
-  tk(S.t3,3270,1040,150,S.font,S.main,24);
-  tk(S.t4,3420,900,60,'Josefin Sans',S.main,16);
+  // lege tekst maakt plaats voor grotere foto's
+  const vol=t=>!!(t||'').trim();let boven=64,onder=H-64;
+  if(vol(S.t1)){tk(S.t1,boven+58,700,52,'Josefin Sans',S.main,14);boven+=74}
+  if(vol(S.t2)){tk(S.t2,boven+176,700,220,S.font,S.main,22);boven+=206}
+  if(vol(S.t4)){tk(S.t4,onder-16,800,52,'Josefin Sans',S.main,14);onder-=70}
+  if(vol(S.t3)){tk(S.t3,onder-36,1020,130,S.font,S.main,22);onder-=146}
+  boven+=16;onder-=16;
+  const scheef=S.vorm==='scheef',rand=scheef?14:10,ruimte=onder-boven;
+  // scheef: draaien om het midden, met een kleine overlap; anders netjes onder elkaar
+  const b=Math.min(scheef?1000:1030,scheef?(ruimte/(2.9+.07)-2*rand)*1.5:((ruimte-2*24)/3-2*rand)*1.5),h=b/1.5,stap=scheef?(h+2*rand)*.95:h+2*rand+24;
   for(let i=0;i<3;i++){
-    const y=FOTO.y(i);
-    c.fillStyle=S.main;ronde(c,FOTO.x-10,y-10,FOTO.w+20,FOTO.h+20,20);c.fill();
-    c.save();ronde(c,FOTO.x,y,FOTO.w,FOTO.h,12);c.clip();
-    if(fotos&&fotos[i])c.drawImage(fotos[i],FOTO.x,y,FOTO.w,FOTO.h);
-    else{c.fillStyle='#8d8a84';c.fillRect(FOTO.x,y,FOTO.w,FOTO.h);c.fillStyle='#fff';c.font='700 90px "Josefin Sans"';c.fillText('Foto '+(i+1),600,y+420)}
+    c.save();c.translate(600,(boven+onder)/2+(i-1)*stap);
+    if(scheef){c.rotate(rad([2.8,-2.4,2.6][i]));c.shadowColor='#0008';c.shadowBlur=26*k;c.shadowOffsetY=8*k}
+    c.fillStyle=scheef?'#fff':S.main;ronde(c,-b/2-rand,-h/2-rand,b+2*rand,h+2*rand,scheef?3:20);c.fill();c.shadowColor='transparent';
+    ronde(c,-b/2,-h/2,b,h,scheef?1:12);c.clip();
+    if(fotos&&fotos[i])c.drawImage(fotos[i],-b/2,-h/2,b,h);
+    else{c.fillStyle=['#8d8a84','#7d7a75','#98958f'][i];c.fillRect(-b/2,-h/2,b,h);c.fillStyle='#fff';c.font='700 80px "Josefin Sans"';c.fillText('Foto '+(i+1),0,28)}
     c.restore();
   }
   S.stickers.forEach((s,i)=>{const im=st[i];if(!im)return;const v=s.s/Math.max(im.naturalWidth,im.naturalHeight),w=im.naturalWidth*v,h=im.naturalHeight*v;
@@ -2662,7 +2672,7 @@ async function lijstCameras(){
 navigator.mediaDevices?.addEventListener('devicechange',()=>stroom?lijstCameras():A&&camEerder()&&startCamera());
 function neemFoto(){
   const vw=video.videoWidth,vh=video.videoHeight;if(!vw||!stroom)throw new Error('geen beeld');
-  const w=Math.min(vw,vh*4/3),h=w*3/4,c=document.createElement('canvas');c.width=FOTO.w;c.height=FOTO.h;
+  const w=Math.min(vw,vh*1.5),h=w/1.5,c=document.createElement('canvas');c.width=FOTO.w;c.height=FOTO.h;
   const x=c.getContext('2d');x.imageSmoothingQuality='high';if(S.spiegel){x.translate(c.width,0);x.scale(-1,1)}
   x.drawImage(video,(vw-w)/2,(vh-h)/2,w,h,0,0,c.width,c.height);return c;
 }
@@ -2786,7 +2796,7 @@ function vulPaneel(){
   vulKeuze();toonDrive();
 }
 function vulKeuze(){const s=S.stickers[sel];$('gekozen').hidden=!s;if(s){$('fs').value=s.s;$('fr').value=s.r}}
-let ot;const ONTWERP=['bg','main','acc','patroon','t1','t2','t3','t4','font','tel','pauze','flits','geluid','spiegel','stickers'];
+let ot;const ONTWERP=['vorm','bg','main','acc','patroon','t1','t2','t3','t4','font','tel','pauze','flits','geluid','spiegel','stickers'];
 function deel(){if(!beheer||!A)return;clearTimeout(ot);$('ontwerpstand').textContent='Wijzigingen worden bewaard.';ot=setTimeout(stuurOntwerp,1200)}
 async function stuurOntwerp(){clearTimeout(ot);ot=null;const a=A;
   try{await vraag({actie:'ontwerp',beheer,slug:a.slug,ontwerp:Object.fromEntries(ONTWERP.map(k=>[k,S[k]]))});$('ontwerpstand').textContent='Bewaard. Iedereen met de link krijgt dit kader.'}
@@ -2884,8 +2894,8 @@ async function naarLink(){
   if(!m)return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.');
   $('beheren').hidden=true;$('opnieuw').hidden=false;$('naam').hidden=true;
   const slug=m[1],oud=await lees('S:'+slug).catch(()=>null),cam=await lees('camera').catch(()=>null);let naam=oud?.naam||slug;
-  try{const j=await vraag({actie:'open',slug,code:m[2]});naam=j.naam;S={...beginVoor(naam),...j.ontwerp}}
-  catch(e){if(/onbekende activiteit/.test(e.message)){if(bewaarplek.act===h)bewaarplek.act=null;return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.')}S={...beginVoor(naam),...oud}}
+  try{const j=await vraag({actie:'open',slug,code:m[2]});naam=j.naam;S={...beginVoor(naam),...naarNieuw(j.ontwerp)}}
+  catch(e){if(/onbekende activiteit/.test(e.message)){if(bewaarplek.act===h)bewaarplek.act=null;return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.')}S={...beginVoor(naam),...naarNieuw(oud)}}
   S.camera=cam;S.naam=naam;A={slug,code:m[2],naam};if(!beheer)bewaarplek.act=h;document.title='Fotobooth '+naam+(beheer?' (beheer)':'');schrijf('S:'+slug,S).catch(console.warn);
   kleuren();toon('start');rijLeeg();
   if(stroom){$('melding').hidden=true;return}
@@ -2894,7 +2904,7 @@ async function naarLink(){
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='bd7a2e10b973';
+const VERSIE='e0f45e865fa6';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
