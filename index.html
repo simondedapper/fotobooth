@@ -135,7 +135,6 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
   <div id="beheer">
     <button id="feest" class="knop">Volledig scherm</button>
     <button id="open" class="knop lijn">Aanpassen</button>
-    <button id="naarbeheer" class="knop lijn enkelbeheer">Activiteiten</button>
   </div>
   <button id="go">Start<small>of druk op spatie</small></button>
 </div>
@@ -218,7 +217,6 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
   <p>Vul de naam in die je gekregen hebt.</p>
   <input type="text" id="kiesnaam" maxlength="60" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="go">
   <button class="knop">Verder</button>
-  <button type="button" id="kiesbeheer" class="knop lijn enkelbeheer">Activiteiten beheren</button>
   <p id="kiesstand" role="status"></p>
 </form></div>
 <div id="beheren" class="scherm" hidden><div>
@@ -2803,7 +2801,7 @@ $('bestand').onchange=async()=>{const f=$('bestand').files[0];$('bestand').value
 function alertTekst(t){const p=document.querySelector('.uitleg'),o=p.textContent;p.textContent=t;setTimeout(()=>p.textContent=o,6000)}
 const ont=$('ontwerp');let sleep=null;
 const punt=e=>{const b=ont.getBoundingClientRect();return[(e.clientX-b.left)/b.width*W,(e.clientY-b.top)/b.height*H]};
-ont.onpointerdown=e=>{const[x,y]=punt(e);sel=-1;for(let i=S.stickers.length-1;i>=0;i--){const s=S.stickers[i];if(Math.hypot(x-s.x,y-s.y)<Math.max(s.s/2,90)){sel=i;sleep=[x-s.x,y-s.y];ont.setPointerCapture(e.pointerId);break}}vulKeuze();herteken()};
+ont.onpointerdown=e=>{if(!beheer)return;const[x,y]=punt(e);sel=-1;for(let i=S.stickers.length-1;i>=0;i--){const s=S.stickers[i];if(Math.hypot(x-s.x,y-s.y)<Math.max(s.s/2,90)){sel=i;sleep=[x-s.x,y-s.y];ont.setPointerCapture(e.pointerId);break}}vulKeuze();herteken()};
 ont.onpointermove=e=>{if(!sleep||sel<0)return;const[x,y]=punt(e),s=S.stickers[sel];s.x=Math.min(W,Math.max(0,x-sleep[0]));s.y=Math.min(H,Math.max(0,y-sleep[1]));herteken()};
 ont.onpointerup=ont.onpointercancel=()=>{if(sleep){sleep=null;onthoud()}};
 $('open').onclick=()=>{toon('maak');sel=-1;vulPaneel();herteken()};
@@ -2833,7 +2831,6 @@ $('nieuw').onsubmit=async e=>{e.preventDefault();const naam=$('nieuwnaam').value
   try{const a=await vraag({actie:'nieuw',beheer,naam});acts.unshift(a);toonActs();$('nieuwnaam').value='';$('beheerstand').textContent=`${a.naam} is klaar.`}
   catch(e){$('beheerstand').textContent=/bestaat al/.test(e.message)?'Er is al een activiteit met die naam. Kies een andere naam.':'Dat lukte niet. Probeer opnieuw.'}
   b.disabled=false};
-$('naarbeheer').onclick=$('kiesbeheer').onclick=()=>{location.hash='beheer'};
 $('naam').onclick=()=>{location.hash=''};
 $('algemeen').onclick=async()=>{const l=location.origin+location.pathname;try{await navigator.clipboard.writeText(l);$('algemeen').textContent='Link gekopieerd'}catch{$('algemeen').textContent=l}};
 function cameraVraag(){$('fouttitel').textContent='Klaar voor de fotobooth?';$('fout').textContent='Zet eerst de camera aan. Kies in het venster dat verschijnt voor toestaan.';$('opnieuw').textContent='Camera aanzetten';$('opnieuw').hidden=false;$('naam').hidden=$('kopie').hidden=true;$('detail').textContent='';$('melding').hidden=false}
@@ -2872,7 +2869,7 @@ async function naarLink(){
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='9d1cc5e558b5';
+const VERSIE='907443f93b53';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
