@@ -86,6 +86,10 @@ a.knop{text-decoration:none;display:inline-flex;align-items:center;min-height:48
 #beheren form label{flex:1;min-width:220px}
 .act{border-top:1px solid #26231f33;padding:20px 0}
 .act h2{font-size:24px;margin-bottom:10px}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:16px}
+.link{border:1px solid #26231f33;border-radius:14px;padding:16px}
+.link h3{font-size:18px}
+.link .uitleg{margin:4px 0 14px}
 #beheren .act form{margin:0 0 10px}
 body.gast .enkelbeheer{display:none}
 #balk{height:5px;background:color-mix(in srgb,var(--main) 25%,transparent);border-radius:9px;overflow:hidden}
@@ -2674,7 +2678,8 @@ async function jpeg(cv){for(const q of[.92,.86,.8,.72,.6,.45]){const b=await new
 
 /* ---------- activiteit en Google Drive ---------- */
 const API='https://script.google.com/macros/s/AKfycbzCrmLGFKb5hN5R_9CrLgz2qLx3cqL_x2yPHCvjyRf38-1R21wATI41QOECftlZ8HjUCQ/exec';
-/* link van een activiteit: #naam.code   link van de beheerder: #beheer.sleutel (wordt meteen uit de adresbalk gehaald) */
+/* gasten: #naam.code   beheerder: #ik.naam.code.sleutel   beheerpagina: #beheer.sleutel   (de sleutel gaat meteen uit de adresbalk)
+   de link bepaalt wat je kan: met een gastenlink ben je altijd gast, ook in de browser van de beheerder */
 const bewaarplek={get beheer(){try{return localStorage.getItem('beheer')}catch{return null}},set beheer(v){try{localStorage.setItem('beheer',v)}catch{}},
   // de activiteit waar deze browser op vaststaat (enkel bij gasten)
   get act(){try{return localStorage.getItem('act')}catch{return null}},set act(v){try{v?localStorage.setItem('act',v):localStorage.removeItem('act')}catch{}}};
@@ -2812,15 +2817,19 @@ let zeker=0;$('reset').onclick=()=>{if(!zeker){zeker=setTimeout(()=>{zeker=0;$('
 
 /* ---------- activiteiten beheren ---------- */
 const linkVan=a=>location.origin+location.pathname+'#'+a.slug+'.'+a.code;
+const mijnLink=a=>location.origin+location.pathname+'#ik.'+a.slug+'.'+a.code+'.'+beheer;
 let acts=[];
 function toonActs(){
+  const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+  const blok=(titel,uitleg,link)=>{
+    const d=el('div','link'),r=el('div','rij'),o=el('a','knop','Openen'),k=el('button','knop lijn','Kopieer de link');
+    o.href=link;k.onclick=async()=>{try{await navigator.clipboard.writeText(link);k.textContent='Link gekopieerd'}catch{k.textContent=link}};
+    r.append(o,k);d.append(el('h3','',titel),el('p','uitleg',uitleg),r);return d};
   $('acts').replaceChildren(...acts.map(a=>{
-    const d=document.createElement('div'),h=document.createElement('h2'),r=document.createElement('div');d.className='act';r.className='rij';h.textContent=a.naam;
-    const o=document.createElement('a');o.className='knop';o.href=linkVan(a);o.textContent='Open de fotobooth';
-    const k=document.createElement('button');k.className='knop lijn';k.textContent='Kopieer de link';k.onclick=async()=>{try{await navigator.clipboard.writeText(linkVan(a));k.textContent='Link gekopieerd'}catch{k.textContent=linkVan(a)}};
-    const m=document.createElement('a');m.className='knop lijn';m.href=a.map;m.target='_blank';m.rel='noopener';m.textContent='Map op Drive';
-    const w=document.createElement('button');w.className='knop lijn';w.textContent='Naam wijzigen';w.onclick=()=>hernoem(a,d,h,r);
-    r.append(o,k,w,m);d.append(h,r);return d}));
+    const d=el('div','act'),h=el('h2','',a.naam),r=el('div'),l=el('div','links'),x=el('div','rij'),w=el('button','knop lijn','Naam wijzigen'),m=el('a','knop lijn','Map op Drive');
+    l.append(blok('Voor gasten','Foto\'s nemen en enkel de camera en de tijden kiezen.',linkVan(a)),blok('Enkel voor jou','Ook het kader aanpassen. Stuur deze link niet door.',mijnLink(a)));
+    w.onclick=()=>hernoem(a,d,h,r);m.href=a.map;m.target='_blank';m.rel='noopener';
+    x.append(w,m);r.append(l,x);d.append(h,r);return d}));
 }
 function hernoem(a,d,h,r){
   const f=document.createElement('form'),l=document.createElement('label'),t=document.createElement('span'),i=document.createElement('input'),ok=document.createElement('button'),nee=document.createElement('button'),p=document.createElement('p');
@@ -2862,18 +2871,22 @@ $('kiesvorm').onsubmit=async e=>{e.preventDefault();const naam=$('kiesnaam').val
   b.disabled=false};
 async function geenToegang(t,x){$('beheren').hidden=true;$('fouttitel').textContent=t;$('fout').textContent=x;$('opnieuw').hidden=$('kopie').hidden=true;$('naam').hidden=false;$('detail').textContent='';$('melding').hidden=false}
 async function naarLink(){
-  const h=location.hash.slice(1),m=h.match(/^([a-z0-9-]+)\.(\w+)$/);
-  if(m?.[1]==='beheer'){bewaarplek.beheer=m[2];history.replaceState(null,'','#beheer')}
-  beheer=bewaarplek.beheer;document.body.classList.toggle('gast',!beheer);toon('start');$('kies').hidden=true;
-  if(beheer&&(h==='beheer'||m?.[1]==='beheer'))return toonBeheer();
+  if(ot)await stuurOntwerp();
+  let h=location.hash.slice(1);const s=h.match(/^(beheer|ik\.[a-z0-9-]+\.\w+)\.([0-9a-f]{32})$/);
+  if(s){bewaarplek.beheer=s[2];h=s[1];history.replaceState(null,'','#'+h)}
+  const mijn=h.startsWith('ik.')&&h.split('.').length===3;if(mijn)h=h.slice(3);
+  const m=h.match(/^([a-z0-9-]+)\.(\w+)$/);
+  beheer=mijn||h==='beheer'?bewaarplek.beheer:null;document.body.classList.toggle('gast',!beheer);toon('start');$('kies').hidden=true;
+  if(mijn&&!beheer)return geenToegang('Deze link is enkel voor de beheerder','Open de fotobooth vanaf je beheerpagina, of ga verder met de naam van jullie activiteit.');
+  if(beheer&&!mijn){bewaarplek.act=null;return toonBeheer()}
   vraagNaam=false;
-  if(!h||h==='beheer'){const vast=!beheer&&bewaarplek.act;if(!vast)return toonKies();history.replaceState(null,'','#'+vast);return naarLink()}
+  if(!h||h==='beheer'){const vast=bewaarplek.act;if(!vast)return toonKies();history.replaceState(null,'','#'+vast);return naarLink()}
   if(!m)return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.');
   $('beheren').hidden=true;$('opnieuw').hidden=false;$('naam').hidden=true;
   const slug=m[1],oud=await lees('S:'+slug).catch(()=>null),cam=await lees('camera').catch(()=>null);let naam=oud?.naam||slug;
   try{const j=await vraag({actie:'open',slug,code:m[2]});naam=j.naam;S={...beginVoor(naam),...j.ontwerp}}
   catch(e){if(/onbekende activiteit/.test(e.message)){if(bewaarplek.act===h)bewaarplek.act=null;return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.')}S={...beginVoor(naam),...oud}}
-  S.camera=cam;S.naam=naam;A={slug,code:m[2],naam};if(!beheer)bewaarplek.act=h;document.title='Fotobooth '+naam;schrijf('S:'+slug,S).catch(console.warn);
+  S.camera=cam;S.naam=naam;A={slug,code:m[2],naam};if(!beheer)bewaarplek.act=h;document.title='Fotobooth '+naam+(beheer?' (beheer)':'');schrijf('S:'+slug,S).catch(console.warn);
   kleuren();toon('start');rijLeeg();
   if(stroom){$('melding').hidden=true;return}
   cameraVraag();
@@ -2881,7 +2894,7 @@ async function naarLink(){
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='ca6f21b5c9e2';
+const VERSIE='bd7a2e10b973';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
