@@ -138,7 +138,6 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
     <h1>Dat zijn jullie!</h1>
     <div id="qrvak" hidden><canvas id="qr"></canvas><p id="qrtekst" role="status"></p></div>
     <button id="nogeens" class="knop">Nog een strip</button>
-    <button id="download" class="knop lijn">Download</button>
     <button id="terug" class="knop lijn">Klaar</button>
     <div id="balk"><i></i></div>
   </div>
@@ -197,7 +196,7 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
     </section>
     <section id="nogrij" hidden>
       <p id="nogtekst"></p>
-      <div class="rij"><button class="knop lijn" id="nu">Nu versturen</button><button class="knop lijn" id="nogopslaan">Op deze computer opslaan</button></div>
+      <div class="rij"><button class="knop lijn" id="nu">Nu versturen</button><button class="knop lijn enkelbeheer" id="nogopslaan">Op deze computer opslaan</button></div>
     </section>
     <p id="ontwerpstand" role="status" class="enkelbeheer"></p>
     <section class="enkelbeheer">
@@ -2702,7 +2701,6 @@ function toonDrive(){$('nogrij').hidden=!rij.length;$('nogtekst').textContent=ri
 $('nu').onclick=()=>{rijWacht=false;rijLeeg()};
 function opslaan(n,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 $('nogopslaan').onclick=async()=>{for(const x of[...rij]){opslaan(x.n,x.blob);await wacht(400)}};
-$('download').onclick=()=>{if(laatste)opslaan(laatste.n,laatste.blob);aftel(60)};
 
 
 /* ---------- het verloop ---------- */
