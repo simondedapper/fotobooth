@@ -2870,7 +2870,20 @@ async function naarLink(){
   cameraVraag();
   if(camEerder())await startCamera();
 }
-addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink()});
+addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
+/* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
+const VERSIE='9d1cc5e558b5';
+async function controleerVersie(){
+  if(!location.protocol.startsWith('http')||!navigator.onLine)return;
+  try{
+    const r=await fetch('versie.txt',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim(),el=document.activeElement;
+    if(!/^[0-9a-f]{12}$/.test(v)||v===VERSIE||sessionStorage.getItem('versie')===v)return;
+    if(bezig||ot||rijBezig||document.fullscreenElement||!$('maak').hidden||!$('klaar').hidden||(el?.tagName==='INPUT'&&el.value))return;
+    sessionStorage.setItem('versie',v);location.reload();
+  }catch{}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)controleerVersie()});
+setInterval(controleerVersie,3e5);controleerVersie();
 (async()=>{
   try{rij=await lees('rij')||[]}catch(e){console.warn(e)}
   kleuren();video.classList.add('spiegel');toon('start');await naarLink();
