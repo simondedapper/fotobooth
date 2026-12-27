@@ -26,8 +26,11 @@ button{cursor:pointer;border:0;background:none;min-height:48px}
 .knop:active{transform:translateY(2px)}
 
 /* podium: camerabeeld, gedeeld door startscherm en fotograferen */
-#podium{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:28px;padding:32px 24px 146px}
-#beeld{grid-column:2;position:relative;height:min(calc(100vh - 190px),calc((100vw - 420px)*2/3));aspect-ratio:3/2;background:#0006;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px var(--main),0 0 0 11px var(--bg),0 0 0 13px var(--main)}
+#podium{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;align-content:center;gap:22px 28px;padding:20px 24px 146px}
+/* naam van de activiteit, nooit breder dan het beeld; --n = aantal tekens, zodat een lange naam kleiner wordt */
+#actnaam{grid-column:2;width:0;min-width:100%;container-type:inline-size;text-align:center;height:46px;padding:0 8px;display:grid;align-items:end;justify-items:center}
+#actnaam b{font:400 clamp(17px,calc(165cqw / var(--n,20)),40px)/1.1 Limelight;overflow-wrap:anywhere;text-wrap:balance}
+#beeld{grid-column:2;position:relative;height:min(calc(100vh - 246px),calc((100vw - 420px)*2/3));aspect-ratio:3/2;background:#0006;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px var(--main),0 0 0 11px var(--bg),0 0 0 13px var(--main)}
 video{width:100%;height:100%;object-fit:cover;display:block}
 video.spiegel{transform:scaleX(-1)}
 /* vintage: dezelfde stappen als vintage() verderop, zodat het beeld en de strip op elkaar lijken */
@@ -42,7 +45,7 @@ video.spiegel{transform:scaleX(-1)}
 #sfeer[hidden]{display:none}
 #sfeer button{min-height:44px;padding:6px 20px 2px;border:0;border-radius:999px;background:transparent;color:var(--main);font:700 18px/1 "Josefin Sans";cursor:pointer}
 #sfeer button[aria-pressed=true]{background:var(--main);color:var(--bg)}
-#vakjes{grid-column:3;display:flex;flex-direction:column;gap:16px;width:150px}
+#vakjes{grid-column:3;grid-row:2;display:flex;flex-direction:column;gap:16px;width:150px}
 .vak{aspect-ratio:3/2;border:2px dashed color-mix(in srgb,var(--main) 55%,transparent);border-radius:6px;display:grid;place-items:center;font:400 34px/1 Limelight;overflow:hidden}
 .vak.nu{border:3px solid var(--acc);color:var(--acc)}
 .vak canvas{width:100%;height:100%;display:block}
@@ -148,9 +151,10 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
 @media (max-width:900px){#podium{grid-template-columns:1fr auto 96px;gap:16px}#vakjes{width:96px}}
 /* rechtop: gsm of staand scherm */
 @media (max-aspect-ratio:1/1){
-  #podium{grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;gap:32px;padding:150px 24px 130px}
-  #beeld{grid-column:1;height:auto;width:min(100%,calc((100vh - 420px)*1.5))}
-  #vakjes{grid-column:1;flex-direction:row;width:min(100%,560px)}.vak{flex:1}
+  #podium{grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;gap:24px;padding:134px 24px 130px}
+  #actnaam{grid-column:1;height:auto}
+  #beeld{grid-column:1;height:auto;width:min(100%,calc((100vh - 424px)*1.5))}
+  #vakjes{grid-column:1;grid-row:3;flex-direction:row;width:min(100%,560px)}.vak{flex:1}
   #stop{bottom:auto;top:20px}
   #tekst{left:20px;right:20px}
   #klaar{display:flex;flex-direction:column;justify-content:safe center;gap:22px;padding:24px}
@@ -171,8 +175,9 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
 }
 /* gsm op zijn kant */
 @media (max-height:500px) and (min-aspect-ratio:1/1){
-  #podium{grid-template-columns:150px auto 150px;justify-content:center;gap:14px;padding:16px 16px 58px}
-  #beeld{height:min(calc(100vh - 78px),calc((100vw - 380px)*2/3))}
+  #podium{grid-template-columns:150px auto 150px;justify-content:center;gap:14px;padding:8px 16px 50px}
+  #actnaam{height:24px}#actnaam b{font-size:clamp(10px,calc(165cqw / var(--n,20)),22px)}
+  #beeld{height:min(calc(100vh - 116px),calc((100vw - 380px)*2/3))}
   #vakjes{width:84px;gap:8px}
   #beheer,#laatste{top:12px}#beheer{left:12px}#laatste{right:12px}
   #beheer .knop,#laatste{padding:8px 14px 4px;font-size:15px;min-height:44px}
@@ -187,6 +192,7 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
 <body>
 
 <div id="podium" class="scherm">
+  <div id="actnaam"><b></b></div>
   <div id="beeld">
     <video id="video" autoplay playsinline muted></video>
     <div class="film tint"></div><div class="film waas"></div><div class="film korrel"></div>
@@ -3111,7 +3117,7 @@ async function naarLink(){
   const slug=m[1],oud=await lees('S:'+slug).catch(()=>null),cam=await lees('camera').catch(()=>null);let naam=oud?.naam||slug,mailnodig=false;
   try{const j=await vraag({actie:'open',...(beheer&&{beheer}),slug,code:m[2]});naam=j.naam;mailnodig=j.mailnodig&&!mijn;S={...beginVoor(naam),...naarNieuw(j.ontwerp)}}
   catch(e){$('kies').hidden=true;if(/verlopen/.test(e.message))return verlopen();if(/onbekende activiteit/.test(e.message)){if(bewaarplek.act===h)bewaarplek.act=null;return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.')}S={...beginVoor(naam),...naarNieuw(oud)}}
-  S.camera=cam;S.naam=naam;A={slug,code:m[2],naam,mailnodig};if(!beheer)bewaarplek.act=h;document.title='Fotobooth '+naam+(beheer?' (beheer)':'');schrijf('S:'+slug,S).catch(console.warn);
+  S.camera=cam;S.naam=naam;A={slug,code:m[2],naam,mailnodig};$('actnaam').firstChild.textContent=naam;$('actnaam').style.setProperty('--n',Math.max(8,naam.length));if(!beheer)bewaarplek.act=h;document.title='Fotobooth '+naam+(beheer?' (beheer)':'');schrijf('S:'+slug,S).catch(console.warn);
   kleuren();toon('start');rijLeeg();$('kies').hidden=true;
   if(stroom){$('melding').hidden=true;return toonMailvraag()}
   cameraVraag();
@@ -3119,7 +3125,7 @@ async function naarLink(){
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='ddaee9a6778e';
+const VERSIE='3e7f525aed0f';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
