@@ -2800,8 +2800,9 @@ const bewaarplek={get beheer(){try{return localStorage.getItem('beheer')}catch{r
 let A=null,beheer=null;
 class ApiFout extends Error{constructor(t,s){super(t);this.zelf=s}}
 // tekst als inhoud, zonder eigen headers: zo laat de browser de aanvraag naar Google toe
-async function vraag(v){
-  let j;try{const a=await fetch(API,{method:'POST',body:JSON.stringify(v),signal:AbortSignal.timeout(60000)});j=await a.json()}catch(e){throw new ApiFout('geen antwoord: '+e.message,true)}
+// Google geeft af en toe zomaar geen antwoord. Alles wat je veilig twee keer kunt vragen, wordt dan vanzelf opnieuw geprobeerd
+async function vraag(v,keer=['verstuur','nieuw','strip'].includes(v.actie)?0:2){
+  let j;const t0=Date.now();try{const a=await fetch(API,{method:'POST',body:JSON.stringify(v),signal:AbortSignal.timeout(60000)});j=await a.json()}catch(e){if(keer&&navigator.onLine&&Date.now()-t0<15000){await wacht(600);return vraag(v,keer-1)}throw new ApiFout('geen antwoord: '+e.message,true)}
   if(!j.ok)throw new ApiFout(j.fout||'onbekend',!/activiteit|foto|naam|beheerder|mail|map niet/.test(j.fout||''));
   return j;
 }
@@ -3002,8 +3003,11 @@ function toonActs(){
       if(a.mail){
         p.replaceChildren('E-mailadres: ',el('b','',a.mail),a.mailOp?'':'. De mail is nog niet verstuurd.');
         const k=el('button',a.mailOp?'knop lijn':'knop',a.mailOp?'Verstuur de mail opnieuw':'Verstuur de mail'),x=el('button','knop lijn','Reset het e-mailadres');
-        zeker(k,a.mailOp?'Zeker? Er is al een mail verstuurd':'Zeker? Map delen en mail versturen',async()=>{st.textContent='';try{a.mailOp=(await vraag({actie:'verstuur',beheer,slug:a.slug,adres:a.mail})).mailOp;if(a.t){a.t.gedeeld=true;a.deel()}teken()}
-          catch(e){st.textContent=/permission|toestemming|authori/i.test(e.message)?'De fotobooth heeft nog geen toestemming om mails te versturen.':/veranderd/.test(e.message)?'Het e-mailadres is intussen veranderd. Herlaad de pagina.':/mails zijn op/.test(e.message)?'Google laat vandaag geen mails meer toe. Probeer morgen opnieuw.':/map niet/.test(e.message)?'De map op Drive is niet gevonden.':'De mail is niet verstuurd. Probeer opnieuw.'}});
+        zeker(k,a.mailOp?'Zeker? Er is al een mail verstuurd':'Zeker? Map delen en mail versturen',async()=>{st.textContent='';try{
+            // kwam er geen antwoord, kijk dan eerst na of de mail toch vertrokken is
+            const vorige=a.mailOp;try{a.mailOp=(await vraag({actie:'verstuur',beheer,slug:a.slug,adres:a.mail})).mailOp}catch(e){if(!/geen antwoord/.test(e.message))throw e;await wacht(3000);let op;try{op=(await vraag({actie:'telling',beheer,slugs:[a.slug]})).telling[a.slug].mailOp}catch{throw new Error('onzeker')}if(!op||op===vorige)throw e;a.mailOp=op}
+            if(a.t){a.t.gedeeld=true;a.deel()}teken()}
+          catch(e){st.textContent=/permission|toestemming|authori/i.test(e.message)?'De fotobooth heeft nog geen toestemming om mails te versturen.':e.message==='onzeker'?'Google antwoordt niet. Herlaad de pagina en kijk of de mail al verstuurd is voor je opnieuw probeert.':/veranderd/.test(e.message)?'Het e-mailadres is intussen veranderd. Herlaad de pagina.':/mails zijn op/.test(e.message)?'Google laat vandaag geen mails meer toe. Probeer morgen opnieuw.':/map niet/.test(e.message)?'De map op Drive is niet gevonden.':'De mail is niet verstuurd. Probeer opnieuw.'}});
         zeker(x,'Zeker? Tik nog eens',()=>zet('','Het adres is gewist.'));r.replaceChildren(k,x)}
       else{
         p.textContent=a.oud?'E-mailadres: niet ingevuld.':'E-mailadres: nog niet ingevuld. De volgende gast krijgt de vraag.';
@@ -3117,7 +3121,7 @@ async function naarLink(){
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='a2e12cd9666c';
+const VERSIE='c89446ed2867';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
