@@ -92,6 +92,8 @@ body.vol #beheer{display:none}
 a.knop{text-decoration:none;display:inline-flex;align-items:center;min-height:48px}
 /* zelfde opmaak als de cameravraag (#melding) */
 :is(#kies,#mailvraag){z-index:35;display:grid;place-items:center;background:var(--bg);padding:24px}
+#kies{grid-template:auto minmax(min-content,1fr) / minmax(0,1fr);gap:18px;overflow:auto}
+#kies h1{font:400 min(13vw,15vh,130px)/1 Limelight;text-align:center;padding-top:min(3vh,28px)}
 :is(#kiesvorm,#mailvorm){width:min(560px,100%)}
 :is(#kies,#mailvraag) h2{font:400 40px/1.1 Limelight;margin-bottom:14px}
 :is(#kies,#mailvraag) p{font-size:20px;margin-bottom:22px}
@@ -175,6 +177,7 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
 }
 /* gsm op zijn kant */
 @media (max-height:500px) and (min-aspect-ratio:1/1){
+  #kies{padding:10px 24px}#kies h1{padding-top:4px}
   #podium{grid-template-columns:150px auto 150px;justify-content:center;gap:14px;padding:8px 16px 50px}
   #actnaam{height:24px}#actnaam b{font-size:clamp(10px,calc(165cqw / var(--n,20)),22px)}
   #beeld{height:min(calc(100vh - 116px),calc((100vw - 380px)*2/3))}
@@ -290,7 +293,7 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
   </div>
 </div>
 
-<div id="kies" class="scherm" hidden><form id="kiesvorm">
+<div id="kies" class="scherm" hidden><h1>Photobooth</h1><form id="kiesvorm">
   <h2><label for="kiesnaam">Welke activiteit is dit?</label></h2>
   <p>Vul de naam in die je gekregen hebt.</p>
   <input type="text" id="kiesnaam" maxlength="60" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="go">
@@ -3125,7 +3128,7 @@ async function naarLink(){
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='3e7f525aed0f';
+const VERSIE='57ed3b89cbce';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
