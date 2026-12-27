@@ -76,13 +76,13 @@ body.vol #beheer{display:none}
 #nogrij{margin-top:20px}#nogtekst{margin-bottom:10px}
 a.knop{text-decoration:none;display:inline-flex;align-items:center;min-height:48px}
 /* zelfde opmaak als de cameravraag (#melding) */
-#kies{z-index:35;display:grid;place-items:center;background:var(--bg);padding:24px}
-#kiesvorm{width:min(560px,100%)}
-#kies h2{font:400 40px/1.1 Limelight;margin-bottom:14px}
-#kies p{font-size:20px;margin-bottom:22px}
-#kies input{min-height:58px;font-size:22px;color:#1a1816;border:0;margin-bottom:22px;user-select:text;-webkit-user-select:text}
-#kies .knop{margin-right:12px}
-#kies #kiesstand{margin:20px 0 0;min-height:28px}
+:is(#kies,#mailvraag){z-index:35;display:grid;place-items:center;background:var(--bg);padding:24px}
+:is(#kiesvorm,#mailvorm){width:min(560px,100%)}
+:is(#kies,#mailvraag) h2{font:400 40px/1.1 Limelight;margin-bottom:14px}
+:is(#kies,#mailvraag) p{font-size:20px;margin-bottom:22px}
+:is(#kies,#mailvraag) input{min-height:58px;font-size:22px;color:#1a1816;border:0;margin-bottom:22px;user-select:text;-webkit-user-select:text}
+:is(#kies,#mailvraag) .knop{margin-right:12px}
+:is(#kies,#mailvraag) .stand2{margin:20px 0 0;min-height:28px}
 #beheren{background:#f6f1e7;color:#26231f;--main:#26231f;--ink:#fff;overflow:auto;padding:32px 24px 60px;z-index:40}
 #beheren>div{max-width:860px;margin:0 auto}
 #beheren h1{font:400 40px/1.1 Limelight;margin-bottom:8px}
@@ -120,7 +120,7 @@ body.gast .enkelbeheer{display:none}
 .velden{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px 18px}
 label{display:block}
 label>span{display:block;font-size:16px;margin-bottom:3px}
-input[type=text],select{width:100%;min-height:48px;border:1.5px solid #26231f77;border-radius:8px;background:#fff;padding:8px 12px 4px}
+input[type=text],input[type=email],select{width:100%;min-height:48px;border:1.5px solid #26231f77;border-radius:8px;background:#fff;padding:8px 12px 4px}
 input[type=range]{width:100%;height:40px;accent-color:#26231f}
 input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-radius:8px;background:#fff;padding:4px}
 .vink{display:flex;gap:10px;align-items:center;min-height:48px}
@@ -273,7 +273,14 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
   <p>Vul de naam in die je gekregen hebt.</p>
   <input type="text" id="kiesnaam" maxlength="60" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="go">
   <button class="knop">Verder</button>
-  <p id="kiesstand" role="status"></p>
+  <p id="kiesstand" class="stand2" role="status"></p>
+</form></div>
+<div id="mailvraag" class="scherm" hidden><form id="mailvorm" novalidate>
+  <h2><label for="mailadres">Naar welk e-mailadres mag de link met alle foto's?</label></h2>
+  <p>We gebruiken dit adres enkel om die link te sturen. Andere gasten zien het niet.</p>
+  <input type="email" id="mailadres" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go">
+  <button class="knop">Verder</button>
+  <p id="mailstand" class="stand2" role="status"></p>
 </form></div>
 <div id="beheren" class="scherm" hidden><div>
   <h1>Live activiteiten</h1>
@@ -2724,7 +2731,7 @@ async function _startCamera(){
     }
     stroom=st;video.srcObject=st;await video.play();
     st.getVideoTracks()[0].onended=()=>{stroom=null;setTimeout(startCamera,1000)};
-    $('melding').hidden=true;onthoudCam(true);wakker();if(vraagNaam&&$('kies').hidden)toonNaamvraag();await lijstCameras();return true;
+    $('melding').hidden=true;onthoudCam(true);wakker();toonMailvraag();if(vraagNaam&&$('kies').hidden)toonNaamvraag();await lijstCameras();return true;
   }catch(e){$('fouttitel').textContent='De camera werkt nog niet';$('fout').textContent=foutTekst(e);$('opnieuw').textContent='Probeer opnieuw';$('kopie').hidden=e.name!=='NotAllowedError';$('detail').textContent=`Geprobeerd om ${new Date().toLocaleTimeString('nl-BE')}. Melding: ${e.name||''} ${e.message||''}`;$('melding').hidden=false;return false}
 }
 async function lijstCameras(){
@@ -2761,7 +2768,7 @@ class ApiFout extends Error{constructor(t,s){super(t);this.zelf=s}}
 // tekst als inhoud, zonder eigen headers: zo laat de browser de aanvraag naar Google toe
 async function vraag(v){
   let j;try{const a=await fetch(API,{method:'POST',body:JSON.stringify(v),signal:AbortSignal.timeout(60000)});j=await a.json()}catch(e){throw new ApiFout('geen antwoord: '+e.message,true)}
-  if(!j.ok)throw new ApiFout(j.fout||'onbekend',!/activiteit|foto|naam|beheerder/.test(j.fout||''));
+  if(!j.ok)throw new ApiFout(j.fout||'onbekend',!/activiteit|foto|naam|beheerder|mail|map niet/.test(j.fout||''));
   return j;
 }
 const b64=b=>new Promise((ok,nee)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>nee(r.error);r.readAsDataURL(b)});
@@ -2860,7 +2867,7 @@ if(!document.fullscreenEnabled)$('feest').hidden=true;
 $('stop').onclick=()=>{ronde_++;bezig=0;$('flits').className='';toon('start')};
 $('opnieuw').onclick=async()=>{const b=$('opnieuw');b.disabled=true;b.textContent='Even proberen';onthoudCam(true);await startCamera();b.disabled=false};
 $('kopie').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('kopie').textContent='Link gekopieerd'}catch{$('detail').textContent=location.href}};
-addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&A&&$('maak').hidden&&$('kies').hidden&&$('beheren').hidden&&$('melding').hidden){if(e.target.closest?.('button')&&e.target.id!=='go'&&e.target.id!=='nogeens')if(e.code==='Enter')return;e.preventDefault();if(!e.repeat)fotos()}});
+addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&A&&$('maak').hidden&&$('kies').hidden&&$('mailvraag').hidden&&$('beheren').hidden&&$('melding').hidden){if(e.target.closest?.('button')&&e.target.id!=='go'&&e.target.id!=='nogeens')if(e.code==='Enter')return;e.preventDefault();if(!e.repeat)fotos()}});
 addEventListener('contextmenu',e=>e.preventDefault());
 $('feest').onclick=()=>document.documentElement.requestFullscreen({navigationUI:'hide'});
 document.addEventListener('fullscreenchange',()=>document.body.classList.toggle('vol',!!document.fullscreenElement));
@@ -2933,19 +2940,34 @@ function toonActs(){
         k.onclick=async()=>{try{await navigator.clipboard.writeText(a.map);k.textContent='Link gekopieerd'}catch{k.textContent=a.map}};s.onclick=()=>{s.disabled=true;zet(false)};r.replaceChildren(k,s)}
       else{p.textContent='De map is privé: enkel jij ziet alle strips samen.';const k=el('button','knop lijn','Deel de map met iedereen');zeker(k,'Zeker? Alle strips worden zichtbaar',()=>zet(true));r.replaceChildren(k)}};
     a.deel=teken;teken();return d};
+  const mailvak=a=>{
+    const d=el('div','gedeeld'),p=el('p'),r=el('div','rij'),st=el('p','uitleg');r.style.marginTop='10px';st.setAttribute('role','status');const al=el('p');al.style.cssText='margin-top:10px;font-weight:700';d.append(p,r,al,st);
+    const zet=async(adres,klaar)=>{st.textContent='Even bewaren.';try{a.mail=(await vraag({actie:'mailzet',beheer,slug:a.slug,adres})).mail;a.mailOp=null;teken();st.textContent=klaar}catch(e){st.textContent=/klopt niet/.test(e.message)?'Dit e-mailadres klopt niet.':'Dat lukte niet. Probeer opnieuw.'}};
+    const teken=()=>{st.textContent='';const o=new Date(a.mailOp||0),n=x=>String(x).padStart(2,'0');al.hidden=!a.mailOp;al.textContent=a.mailOp?`Er is al een mail verstuurd op ${n(o.getDate())}/${n(o.getMonth()+1)}/${o.getFullYear()} om ${n(o.getHours())}u${n(o.getMinutes())}.`:'';
+      if(a.mail){
+        p.replaceChildren('E-mailadres: ',el('b','',a.mail),a.mailOp?'':'. De mail is nog niet verstuurd.');
+        const k=el('button',a.mailOp?'knop lijn':'knop',a.mailOp?'Verstuur de mail opnieuw':'Verstuur de mail'),x=el('button','knop lijn','Reset het e-mailadres');
+        zeker(k,a.mailOp?'Zeker? Er is al een mail verstuurd':'Zeker? Map delen en mail versturen',async()=>{st.textContent='';try{a.mailOp=(await vraag({actie:'verstuur',beheer,slug:a.slug,adres:a.mail})).mailOp;if(a.t){a.t.gedeeld=true;a.deel()}teken()}
+          catch(e){st.textContent=/permission|toestemming|authori/i.test(e.message)?'De fotobooth heeft nog geen toestemming om mails te versturen.':/veranderd/.test(e.message)?'Het e-mailadres is intussen veranderd. Herlaad de pagina.':/mails zijn op/.test(e.message)?'Google laat vandaag geen mails meer toe. Probeer morgen opnieuw.':/map niet/.test(e.message)?'De map op Drive is niet gevonden.':'De mail is niet verstuurd. Probeer opnieuw.'}});
+        zeker(x,'Zeker? Tik nog eens',()=>zet('','Het adres is gewist.'));r.replaceChildren(k,x)}
+      else{
+        p.textContent=a.oud?'E-mailadres: niet ingevuld.':'E-mailadres: nog niet ingevuld. De volgende gast krijgt de vraag.';
+        const f=el('form'),l=el('label'),i=el('input'),b=el('button','knop lijn','Bewaren');i.type='email';i.maxLength=120;i.autocomplete='off';l.append(el('span','','Of vul het zelf in'),i);f.append(l,b);f.style.width='100%';f.noValidate=true;
+        f.onsubmit=async e=>{e.preventDefault();if(!i.value.trim()||b.disabled)return;b.disabled=true;await zet(i.value.trim(),'Bewaard.');b.disabled=false};r.replaceChildren(f)}};
+    a.mailteken=teken;teken();return d};
   const stand=a=>{const p=el('p','stand');a.stand=()=>{const t=a.t;if(!t){p.textContent='Strips tellen.';return}if(t.weg){p.textContent='De map op Drive is niet gevonden.';return}
     const b=el('b','',String(t.aantal));p.replaceChildren(b,t.aantal===1?' strip':' strips',t.laatste?', laatste '+wanneer(t.laatste):'')};a.stand();return p};
   $('acts').replaceChildren(...acts.filter(a=>!a.oud).map(a=>{
     const d=el('div','act'),h=el('h2','',a.naam),r=el('div'),l=el('div','links'),x=el('div','rij'),w=el('button','knop lijn','Naam wijzigen'),o=el('button','knop lijn','Naar oude activiteiten');
     l.append(blok('Voor gasten','Foto\'s nemen en enkel de camera en de tijden kiezen.',linkVan(a)),blok('Enkel voor jou','Ook het kader aanpassen. Stuur deze link niet door.',mijnLink(a)));
     w.onclick=()=>hernoem(a,d,h,r);o.onclick=()=>{o.disabled=true;verplaats(a,true)().finally(()=>o.disabled=false)};
-    x.append(mapknop(a),w,o);r.append(stand(a),l,x,deelvak(a));d.append(h,r);return d}));
+    x.append(mapknop(a),w,o);r.append(stand(a),l,x,mailvak(a),deelvak(a));d.append(h,r);return d}));
   const oude=acts.filter(a=>a.oud);
   $('oudetitel').textContent=`Oude activiteiten (${oude.length})`;$('oudevak').parentElement.hidden=!oude.length;
   $('oude').replaceChildren(...oude.map(a=>{
     const d=el('div','oudact'),x=el('div','rij'),o=el('button','knop lijn','Terug naar live');
     o.onclick=()=>{o.disabled=true;verplaats(a,false)().finally(()=>o.disabled=false)};
-    x.append(mapknop(a),o);d.append(el('h2','',a.naam),stand(a),x,deelvak(a));return d}));
+    x.append(mapknop(a),o);d.append(el('h2','',a.naam),stand(a),x,mailvak(a),deelvak(a));return d}));
 }
 const wanneer=t=>{const d=new Date(t),z={timeZone:'Europe/Brussels'},dag=x=>x.toLocaleDateString('sv-SE',z),uur=d.toLocaleTimeString('nl-BE',{...z,hour:'2-digit',minute:'2-digit'}).replace(':','u');
   return dag(d)===dag(new Date())?'om '+uur:'op '+d.toLocaleDateString('nl-BE',{...z,day:'numeric',month:'long'})+' om '+uur};
@@ -2954,7 +2976,7 @@ async function telStrips(){
   if(telBezig||$('beheren').hidden||document.hidden||!beheer)return;
   const wie=acts.filter(a=>!a.oud||$('oudevak').open||!a.t);if(!wie.length)return;telBezig=true;
   try{for(let i=0;i<wie.length;i+=8){const deel=wie.slice(i,i+8),j=await vraag({actie:'telling',beheer,slugs:deel.map(a=>a.slug)});
-    for(const a of deel){const was=a.t;a.t=j.telling[a.slug];a.stand?.();if(!was||was.gedeeld!==a.t.gedeeld||was.weg!==a.t.weg)a.deel?.()}}}
+    for(const a of deel){const was=a.t;a.t=j.telling[a.slug];a.stand?.();if(a.mail!==a.t.mail||a.mailOp!==a.t.mailOp){a.mail=a.t.mail;a.mailOp=a.t.mailOp;a.mailteken?.()}if(!was||was.gedeeld!==a.t.gedeeld||was.weg!==a.t.weg)a.deel?.()}}}
   catch(e){console.warn('tellen:',e.message)}finally{telBezig=false}
 }
 setInterval(telStrips,60000);document.addEventListener('visibilitychange',telStrips);$('oudevak').addEventListener('toggle',telStrips);
@@ -2976,7 +2998,7 @@ async function toonBeheer(){
 }
 $('nieuw').onsubmit=async e=>{e.preventDefault();const naam=$('nieuwnaam').value.trim(),b=$('nieuw').querySelector('button');if(!naam||b.disabled)return;
   b.disabled=true;$('beheerstand').textContent='De map wordt gemaakt.';
-  try{const a=await vraag({actie:'nieuw',beheer,naam});acts.unshift(a);a.t={aantal:0,gedeeld:false};toonActs();$('nieuwnaam').value='';$('beheren').scrollTo({top:0,behavior:'smooth'});$('beheerstand').textContent=`${a.naam} is klaar.`}
+  try{const a=await vraag({actie:'nieuw',beheer,naam});acts.unshift(a);a.t={aantal:0,gedeeld:false};a.mail='';a.mailOp=null;toonActs();$('nieuwnaam').value='';$('beheren').scrollTo({top:0,behavior:'smooth'});$('beheerstand').textContent=`${a.naam} is klaar.`}
   catch(e){$('beheerstand').textContent=/bestaat al/.test(e.message)?'Er is al een activiteit met die naam, misschien bij de oude. Kies een andere naam.':'Dat lukte niet. Probeer opnieuw.'}
   b.disabled=false};
 $('naam').onclick=()=>{location.hash=''};
@@ -2997,9 +3019,20 @@ $('kiesvorm').onsubmit=async e=>{e.preventDefault();const naam=$('kiesnaam').val
   catch(e){$('kiesstand').textContent=/verlopen/.test(e.message)?'Activiteit verlopen.':/onbekende activiteit/.test(e.message)?'Die activiteit bestaat niet. Kijk na of je de naam juist hebt getypt.':/wachten/.test(e.message)?'Er zijn te veel foute pogingen. Probeer over een minuut opnieuw.':'Het lukt nu niet. Kijk of je internet hebt en probeer opnieuw.'}
   b.disabled=false};
 /* de activiteit staat bij de oude: ook een browser die al open stond, gaat dicht */
-function verlopen(){ronde_++;bezig=0;$('flits').className='';A=null;laatste=null;bewaarplek.act=null;toon('start');return geenToegang('Activiteit verlopen','Deze activiteit is afgelopen. Je kan hier geen foto\'s meer nemen.')}
+/* eerste gebruik van een activiteit: vraag na de camera en de naam waar de link met alle foto's naartoe mag */
+function toonMailvraag(){
+  const nodig=!!A?.mailnodig&&!beheer&&!!stroom,was=!$('mailvraag').hidden;$('mailvraag').hidden=!nodig;
+  if(nodig&&!was){$('mailadres').value='';$('mailstand').textContent='';$('mailadres').focus()}
+}
+$('mailvorm').onsubmit=async e=>{e.preventDefault();const a=A,adres=$('mailadres').value.trim(),b=$('mailvorm').querySelector('button');if(b.disabled||!a)return;
+  if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(adres)){$('mailstand').textContent='Dit e-mailadres klopt niet. Kijk na of er een @ en een punt in staan.';return}
+  b.disabled=true;$('mailstand').textContent='Even bewaren.';
+  try{await vraag({actie:'mail',slug:a.slug,code:a.code,adres});a.mailnodig=false;$('mailadres').value='';toonMailvraag()}
+  catch(e){if(/verlopen/.test(e.message))verlopen();else $('mailstand').textContent=/klopt niet/.test(e.message)?'Dit e-mailadres klopt niet. Kijk het nog eens na.':'Bewaren lukt nu niet. Kijk of je internet hebt en probeer opnieuw.'}
+  b.disabled=false};
+function verlopen(){ronde_++;bezig=0;$('flits').className='';A=null;laatste=null;bewaarplek.act=null;$('mailvraag').hidden=true;toon('start');return geenToegang('Activiteit verlopen','Deze activiteit is afgelopen. Je kan hier geen foto\'s meer nemen.')}
 setInterval(async()=>{const a=A;if(!a||beheer||bezig||document.hidden||!$('klaar').hidden||!$('maak').hidden)return;
-  try{await vraag({actie:'live',slug:a.slug,code:a.code})}catch(e){if(/verlopen/.test(e.message)&&A===a&&!bezig&&$('klaar').hidden)verlopen()}},60000);
+  try{const j=await vraag({actie:'live',slug:a.slug,code:a.code});if(A===a&&!bezig&&$('klaar').hidden&&$('maak').hidden){a.mailnodig=j.mailnodig;toonMailvraag()}}catch(e){if(/verlopen/.test(e.message)&&A===a&&!bezig&&$('klaar').hidden)verlopen()}},60000);
 async function geenToegang(t,x){$('beheren').hidden=true;$('fouttitel').textContent=t;$('fout').textContent=x;$('opnieuw').hidden=$('kopie').hidden=true;$('naam').hidden=false;$('detail').textContent='';$('melding').hidden=false}
 async function naarLink(){
   if(ot)await stuurOntwerp();
@@ -3008,25 +3041,25 @@ async function naarLink(){
   if(s){bewaarplek.beheer=s[2];h=s[1];history.replaceState(null,'','#'+h)}
   const mijn=h.startsWith('ik.')&&h.split('.').length===3;if(mijn)h=h.slice(3);
   const m=h.match(/^([a-z0-9-]+)\.(\w+)$/);
-  beheer=mijn||h==='beheer'?bewaarplek.beheer:null;document.body.classList.toggle('gast',!beheer);toon('start');$('kies').hidden=true;
+  beheer=mijn||h==='beheer'?bewaarplek.beheer:null;document.body.classList.toggle('gast',!beheer);toon('start');$('kies').hidden=$('mailvraag').hidden=true;
   if(mijn&&!beheer)return geenToegang('Deze link is enkel voor de beheerder','Open de fotobooth vanaf je beheerpagina, of ga verder met de naam van jullie activiteit.');
   if(beheer&&!mijn){bewaarplek.act=null;return toonBeheer()}
   vraagNaam=false;
   if(!h||h==='beheer'){const vast=bewaarplek.act;if(!vast)return toonKies();history.replaceState(null,'','#'+vast);return naarLink()}
   if(!m)return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.');
   $('beheren').hidden=true;$('opnieuw').hidden=false;$('naam').hidden=true;
-  const slug=m[1],oud=await lees('S:'+slug).catch(()=>null),cam=await lees('camera').catch(()=>null);let naam=oud?.naam||slug;
-  try{const j=await vraag({actie:'open',...(beheer&&{beheer}),slug,code:m[2]});naam=j.naam;S={...beginVoor(naam),...naarNieuw(j.ontwerp)}}
+  const slug=m[1],oud=await lees('S:'+slug).catch(()=>null),cam=await lees('camera').catch(()=>null);let naam=oud?.naam||slug,mailnodig=false;
+  try{const j=await vraag({actie:'open',...(beheer&&{beheer}),slug,code:m[2]});naam=j.naam;mailnodig=j.mailnodig&&!mijn;S={...beginVoor(naam),...naarNieuw(j.ontwerp)}}
   catch(e){if(/verlopen/.test(e.message))return verlopen();if(/onbekende activiteit/.test(e.message)){if(bewaarplek.act===h)bewaarplek.act=null;return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.')}S={...beginVoor(naam),...naarNieuw(oud)}}
-  S.camera=cam;S.naam=naam;A={slug,code:m[2],naam};if(!beheer)bewaarplek.act=h;document.title='Fotobooth '+naam+(beheer?' (beheer)':'');schrijf('S:'+slug,S).catch(console.warn);
+  S.camera=cam;S.naam=naam;A={slug,code:m[2],naam,mailnodig};if(!beheer)bewaarplek.act=h;document.title='Fotobooth '+naam+(beheer?' (beheer)':'');schrijf('S:'+slug,S).catch(console.warn);
   kleuren();toon('start');rijLeeg();
-  if(stroom){$('melding').hidden=true;return}
+  if(stroom){$('melding').hidden=true;return toonMailvraag()}
   cameraVraag();
   if(camEerder())await startCamera();
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='dc9f0781fa92';
+const VERSIE='1256941fdd83';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
