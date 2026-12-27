@@ -2997,9 +2997,17 @@ function toonActs(){
       else{p.textContent='De map is privé: enkel jij en wie je zelf toegang gaf, zien alle strips samen.';const k=el('button','knop lijn','Deel de map met iedereen');zeker(k,'Zeker? Alle strips worden zichtbaar',()=>zet(true));r.replaceChildren(k)}};
     a.deel=()=>{teken();a.toegang?.()};teken();return d};
   const mailvak=a=>{
-    const d=el('div','gedeeld'),p=el('p'),r=el('div','rij'),st=el('p','uitleg');r.style.marginTop='10px';st.setAttribute('role','status');const al=el('p');al.style.cssText='margin-top:10px;font-weight:700';d.append(p,r,al,st);
+    const d=el('div','gedeeld'),p=el('p'),r=el('div','rij'),st=el('p','uitleg'),gk=el('button','knop lijn','Geschiedenis van de adressen'),gl=el('div');gk.style.marginTop='12px';gl.hidden=true;gk.setAttribute('aria-expanded','false');r.style.marginTop='10px';st.setAttribute('role','status');const al=el('p');al.style.cssText='margin-top:10px;font-weight:700';d.append(p,r,al,st,gk,gl);
+    const dag=t=>{const o=new Date(t),n=x=>String(x).padStart(2,'0');return `${n(o.getDate())}/${n(o.getMonth()+1)}/${o.getFullYear()} om ${n(o.getHours())}u${n(o.getMinutes())}`};
+    let gr=0;const laadG=async()=>{
+      if(gl.hidden)return;const w=++gr;if(!gl.children.length)gl.append(el('p','uitleg','Even ophalen.'));
+      let j;try{j=await vraag({actie:'geschiedenis',beheer,slug:a.slug})}catch{if(w===gr)gl.replaceChildren(el('p','uitleg','De geschiedenis ophalen lukt nu niet. Probeer opnieuw.'));return}
+      if(w!==gr)return;const l=j.adressen;
+      gl.replaceChildren(...l.map((x,i)=>{const rij=el('div','persoon'),t=el('div');t.append(el('b','',x.a),el('span','',(x.t?`Ingevuld op ${dag(x.t)} ${x.b?'door jou':'door een gast'}.`:'Ingevuld voor de geschiedenis bestond.')+(i===l.length-1&&a.mail===x.a?' Dit is het huidige adres.':'')),el('span','',x.v?`Mail verstuurd op ${dag(x.v)}.`:'Geen mail verstuurd.'));rij.append(t);return rij}).reverse());
+      if(!l.length)gl.append(el('p','uitleg','Er is nog geen e-mailadres ingevuld sinds de geschiedenis bestaat.'))};
+    gk.onclick=()=>{gl.hidden=!gl.hidden;gk.textContent=gl.hidden?'Geschiedenis van de adressen':'Verberg de geschiedenis';gk.setAttribute('aria-expanded',!gl.hidden);laadG()};
     const zet=async(adres,klaar)=>{st.textContent='Even bewaren.';try{a.mail=(await vraag({actie:'mailzet',beheer,slug:a.slug,adres})).mail;a.mailOp=null;teken();st.textContent=klaar}catch(e){st.textContent=/klopt niet/.test(e.message)?'Dit e-mailadres klopt niet.':'Dat lukte niet. Probeer opnieuw.'}};
-    const teken=()=>{st.textContent='';const o=new Date(a.mailOp||0),n=x=>String(x).padStart(2,'0');al.hidden=!a.mailOp;al.textContent=a.mailOp?`Er is al een mail verstuurd op ${n(o.getDate())}/${n(o.getMonth()+1)}/${o.getFullYear()} om ${n(o.getHours())}u${n(o.getMinutes())}.`:'';
+    const teken=()=>{st.textContent='';laadG();al.hidden=!a.mailOp;al.textContent=a.mailOp?`Er is al een mail verstuurd op ${dag(a.mailOp)}.`:'';
       if(a.mail){
         p.replaceChildren('E-mailadres: ',el('b','',a.mail),a.mailOp?'':'. De mail is nog niet verstuurd.');
         const k=el('button',a.mailOp?'knop lijn':'knop',a.mailOp?'Verstuur de mail opnieuw':'Verstuur de mail'),x=el('button','knop lijn','Reset het e-mailadres');
@@ -3121,7 +3129,7 @@ async function naarLink(){
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='c89446ed2867';
+const VERSIE='682ab1c56dae';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
