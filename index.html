@@ -2766,7 +2766,7 @@ async function vraag(v){
 }
 const b64=b=>new Promise((ok,nee)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>nee(r.error);r.readAsDataURL(b)});
 /* x = {n, blob, slug, code}; het script herkent de naam, dus opnieuw proberen maakt niets dubbel */
-const upload=async x=>(await vraag({actie:'strip',slug:x.slug,code:x.code,naam:x.n,data:await b64(x.blob)})).link;
+const upload=async x=>(await vraag({actie:'strip',...(beheer&&{beheer}),slug:x.slug,code:x.code,naam:x.n,data:await b64(x.blob)})).link;
 // x.weg: de gasten hebben deze strip weggegooid
 const verwerk=async x=>{if(x.weg)return vraag({actie:'weg',slug:x.slug,code:x.code,naam:x.n});x.link=await upload(x);if(x===laatste)toonQR()};
 /* strips die nog niet op Drive staan; blijven bewaard als de browser dichtgaat */
@@ -2776,7 +2776,7 @@ const vanzelf=e=>e?.zelf;
 const af=async x=>{rij=rij.filter(y=>y!==x);await rijOpslaan()};
 async function rijLeeg(){
   if(rijBezig||rijWacht||!navigator.onLine)return;rijBezig=true;
-  try{for(let x;x=rij.find(y=>!bezigMet.has(y));){bezigMet.add(x);try{const w=x.weg;await verwerk(x);if(w||!x.weg)await af(x)}finally{bezigMet.delete(x)}}}
+  try{for(let x;x=rij.find(y=>!bezigMet.has(y));){bezigMet.add(x);try{const w=x.weg;await verwerk(x);if(w||!x.weg)await af(x)}catch(e){if(!/verlopen/.test(e.message))throw e;await af(x)}finally{bezigMet.delete(x)}}}
   catch(e){console.warn('Drive:',e.message);if(!vanzelf(e))rijWacht=true}
   finally{rijBezig=false;toonDrive()}
 }
@@ -2791,14 +2791,14 @@ function toonQR(){
   if(!x.link){$('qrtekst').textContent=x.mis?'De QR-code lukt nu niet. Jullie strip is wel bewaard en komt later op Google Drive.':'Jullie QR-code komt eraan.';return}
   tekenQR($('qr'),x.link);$('opengsm').href=x.link;
   $('qrtekst').textContent=matchMedia('(max-width:600px),(max-height:500px)').matches?'Open jullie strip en bewaar hem op deze gsm.':'Scan de code met je telefoon en download jullie strip.';
-  if(!$('klaar').hidden)aftel(60);
+  if(!$('klaar').hidden)aftel(Math.min(60,qrTijd()));
 }
 async function naarDrive(x){
   toonQR();bezigMet.add(x);rij.push(x);await rijOpslaan();
   try{
     for(let i=0;!x.link&&!x.weg;i++)try{x.link=await upload(x)}catch(e){if(i>1||!vanzelf(e))throw e;await wacht(2000)}
     rijWacht=false;if(!x.weg)await af(x);
-  }catch(e){console.warn('Drive:',e.message);if(!vanzelf(e))rijWacht=true;x.mis=true}
+  }catch(e){console.warn('Drive:',e.message);if(/verlopen/.test(e.message)){await af(x);laatste=null;verlopen()}else{if(!vanzelf(e))rijWacht=true;x.mis=true}}
   finally{bezigMet.delete(x);if(x===laatste)toonQR();rijLeeg()}
 }
 async function gooiWeg(x){
@@ -2816,8 +2816,9 @@ let vraagNaam=false,laatste=null,bezig=0,ronde_=0,klok=null,wegzeker=0;
 function aftel(s){clearTimeout(klok);$('balk').firstElementChild.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:s*1000,fill:'forwards'});klok=setTimeout(()=>toon('start'),s*1000)}
 function toon(w){$('start').hidden=w!=='start';$('klaar').hidden=w!=='klaar';$('maak').hidden=w!=='maak';$('vakjes').hidden=$('stop').hidden=w!=='foto';$('tekst').hidden=true;$('tel').textContent='';clearTimeout(klok);
   clearTimeout(wegzeker);wegzeker=0;$('gooiweg').textContent='Weggooien en opnieuw';toonLaatste()}
-// de laatste strip blijft een kwartier op te vragen, tot de volgende gemaakt is
-const toonLaatste=()=>{if(laatste&&Date.now()-laatste.t>9e5)laatste=null;$('laatste').hidden=!laatste};setInterval(()=>{if($('klaar').hidden)toonLaatste()},3e4);
+// de laatste strip blijft hoogstens 5 minuten op te vragen, of tot de volgende gemaakt is
+const qrTijd=()=>(laatste.t+3e5-Date.now())/1000;
+const toonLaatste=()=>{if(laatste&&qrTijd()<=0)laatste=null;$('laatste').hidden=!laatste};setInterval(()=>{if($('klaar').hidden)toonLaatste()},5e3);
 /* houdt het scherm aan zolang de fotobooth open staat */
 let slot=null;async function wakker(){if(document.hidden||!stroom||(slot&&!slot.released))return;try{slot=await navigator.wakeLock?.request('screen')}catch{}}
 document.addEventListener('visibilitychange',wakker);addEventListener('pointerdown',wakker);setInterval(wakker,3e4);
@@ -2851,7 +2852,7 @@ async function fotos(){
 }
 $('go').onclick=$('nogeens').onclick=fotos;
 $('terug').onclick=()=>toon('start');
-$('laatste').onclick=()=>{if(!laatste)return;toon('klaar');aftel(60);toonQR()};
+$('laatste').onclick=()=>{if(!laatste||qrTijd()<=0)return toonLaatste();toon('klaar');toonQR();aftel(Math.min(60,qrTijd()))};
 $('gooiweg').onclick=()=>{if(!laatste||bezig)return;
   if(!wegzeker){$('gooiweg').textContent='Zeker? Tik nog eens';wegzeker=setTimeout(()=>{wegzeker=0;$('gooiweg').textContent='Weggooien en opnieuw'},4000);return}
   gooiWeg(laatste);fotos()};
@@ -2922,7 +2923,7 @@ function toonActs(){
   const mapknop=a=>{const m=el('a','knop lijn','Map op Drive');m.href=a.map;m.target='_blank';m.rel='noopener';return m};
   // tweede tik als bevestiging
   const zeker=(b,vraagtekst,doe)=>{let t=0;const tekst=b.textContent;b.onclick=async()=>{if(!t){b.textContent=vraagtekst;t=setTimeout(()=>{t=0;b.textContent=tekst},5000);return}clearTimeout(t);t=0;b.disabled=true;b.textContent='Even geduld';await doe();b.disabled=false;b.textContent=tekst}};
-  const verplaats=(a,oud)=>async()=>{try{a.oud=(await vraag({actie:'oud',beheer,slug:a.slug,oud})).oud;toonActs();$('beheerstand').textContent=oud?`${a.naam} staat nu bij de oude activiteiten.`:`${a.naam} is weer live.`}catch{$('beheerstand').textContent='Dat lukte niet. Probeer opnieuw.'}};
+  const verplaats=(a,oud)=>async()=>{try{a.oud=(await vraag({actie:'oud',beheer,slug:a.slug,oud})).oud;toonActs();$('beheerstand').textContent=oud?`${a.naam} staat nu bij de oude activiteiten. Gasten kunnen er niet meer in.`:`${a.naam} is weer live. Gasten kunnen er weer in.`}catch{$('beheerstand').textContent='Dat lukte niet. Probeer opnieuw.'}};
   const deelvak=a=>{
     const d=el('div','gedeeld'),p=el('p'),r=el('div','rij');r.style.marginTop='10px';d.append(p,r);
     const zet=async aan=>{try{const j=await vraag({actie:'deel',beheer,slug:a.slug,aan});a.t={...a.t,gedeeld:j.gedeeld};teken()}catch{p.textContent='Dat lukte niet. Probeer opnieuw.'}};
@@ -2993,8 +2994,12 @@ $('kiesvorm').onsubmit=async e=>{e.preventDefault();const naam=$('kiesnaam').val
   if(!naam){$('kiesstand').textContent='Vul eerst de naam van jullie activiteit in.';return}
   b.disabled=true;$('kiesstand').textContent='Even zoeken.';
   try{const j=await vraag({actie:'zoek',naam});location.hash=j.slug+'.'+j.code}
-  catch(e){$('kiesstand').textContent=/onbekende activiteit/.test(e.message)?'Die activiteit bestaat niet. Kijk na of je de naam juist hebt getypt.':/wachten/.test(e.message)?'Er zijn te veel foute pogingen. Probeer over een minuut opnieuw.':'Het lukt nu niet. Kijk of je internet hebt en probeer opnieuw.'}
+  catch(e){$('kiesstand').textContent=/verlopen/.test(e.message)?'Activiteit verlopen.':/onbekende activiteit/.test(e.message)?'Die activiteit bestaat niet. Kijk na of je de naam juist hebt getypt.':/wachten/.test(e.message)?'Er zijn te veel foute pogingen. Probeer over een minuut opnieuw.':'Het lukt nu niet. Kijk of je internet hebt en probeer opnieuw.'}
   b.disabled=false};
+/* de activiteit staat bij de oude: ook een browser die al open stond, gaat dicht */
+function verlopen(){ronde_++;bezig=0;$('flits').className='';A=null;laatste=null;bewaarplek.act=null;toon('start');return geenToegang('Activiteit verlopen','Deze activiteit is afgelopen. Je kan hier geen foto\'s meer nemen.')}
+setInterval(async()=>{const a=A;if(!a||beheer||bezig||document.hidden||!$('klaar').hidden||!$('maak').hidden)return;
+  try{await vraag({actie:'live',slug:a.slug,code:a.code})}catch(e){if(/verlopen/.test(e.message)&&A===a&&!bezig&&$('klaar').hidden)verlopen()}},60000);
 async function geenToegang(t,x){$('beheren').hidden=true;$('fouttitel').textContent=t;$('fout').textContent=x;$('opnieuw').hidden=$('kopie').hidden=true;$('naam').hidden=false;$('detail').textContent='';$('melding').hidden=false}
 async function naarLink(){
   if(ot)await stuurOntwerp();
@@ -3011,8 +3016,8 @@ async function naarLink(){
   if(!m)return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.');
   $('beheren').hidden=true;$('opnieuw').hidden=false;$('naam').hidden=true;
   const slug=m[1],oud=await lees('S:'+slug).catch(()=>null),cam=await lees('camera').catch(()=>null);let naam=oud?.naam||slug;
-  try{const j=await vraag({actie:'open',slug,code:m[2]});naam=j.naam;S={...beginVoor(naam),...naarNieuw(j.ontwerp)}}
-  catch(e){if(/onbekende activiteit/.test(e.message)){if(bewaarplek.act===h)bewaarplek.act=null;return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.')}S={...beginVoor(naam),...naarNieuw(oud)}}
+  try{const j=await vraag({actie:'open',...(beheer&&{beheer}),slug,code:m[2]});naam=j.naam;S={...beginVoor(naam),...naarNieuw(j.ontwerp)}}
+  catch(e){if(/verlopen/.test(e.message))return verlopen();if(/onbekende activiteit/.test(e.message)){if(bewaarplek.act===h)bewaarplek.act=null;return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.')}S={...beginVoor(naam),...naarNieuw(oud)}}
   S.camera=cam;S.naam=naam;A={slug,code:m[2],naam};if(!beheer)bewaarplek.act=h;document.title='Fotobooth '+naam+(beheer?' (beheer)':'');schrijf('S:'+slug,S).catch(console.warn);
   kleuren();toon('start');rijLeeg();
   if(stroom){$('melding').hidden=true;return}
@@ -3021,7 +3026,7 @@ async function naarLink(){
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='51f3ac5908ff';
+const VERSIE='dc9f0781fa92';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
