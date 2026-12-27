@@ -26,8 +26,8 @@ button{cursor:pointer;border:0;background:none;min-height:48px}
 .knop:active{transform:translateY(2px)}
 
 /* podium: camerabeeld, gedeeld door startscherm en fotograferen */
-#podium{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:28px;padding:24px}
-#beeld{grid-column:2;position:relative;height:min(calc(100vh - 48px),calc((100vw - 420px)*2/3));aspect-ratio:3/2;background:#0006;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px var(--main),0 0 0 11px var(--bg),0 0 0 13px var(--main)}
+#podium{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:28px;padding:32px 24px 146px}
+#beeld{grid-column:2;position:relative;height:min(calc(100vh - 190px),calc((100vw - 420px)*2/3));aspect-ratio:3/2;background:#0006;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px var(--main),0 0 0 11px var(--bg),0 0 0 13px var(--main)}
 video{width:100%;height:100%;object-fit:cover;display:block}
 video.spiegel{transform:scaleX(-1)}
 #vakjes{grid-column:3;display:flex;flex-direction:column;gap:16px;width:150px}
@@ -37,18 +37,20 @@ video.spiegel{transform:scaleX(-1)}
 #tel{position:absolute;top:2%;left:0;right:0;text-align:center;font:400 min(30vh,24vw)/1 Limelight;color:#fff;-webkit-text-stroke:.035em var(--ink);paint-order:stroke fill;pointer-events:none}
 #tel.plof{animation:plof .9s ease-out}
 @keyframes plof{from{transform:scale(1.35)}35%{transform:scale(1)}}
-#tekst{position:absolute;left:0;right:0;bottom:0;padding:20px 16px 14px;text-align:center;font-weight:700;font-size:min(4.6vh,34px);line-height:1.15;background:var(--bg);color:var(--main)}
+#tekst{position:fixed;left:200px;right:200px;bottom:20px;height:100px;display:grid;place-items:center;text-align:center;font-weight:700;font-size:min(5vh,38px);line-height:1.15}
 #stop{position:fixed;left:24px;bottom:24px}
 #flits{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:50}
 #flits.aan{opacity:1}
 #flits.uit{opacity:0;transition:opacity .5s}
 
 /* start */
-#start{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 0 7vh;z-index:5;pointer-events:none}
+#start{z-index:5;pointer-events:none}
 #start>*{pointer-events:auto}
-#go{width:min(33vh,270px);height:min(33vh,270px);border-radius:50%;background:var(--acc);color:var(--ink);font:400 min(8.4vh,68px)/1 Limelight;box-shadow:0 0 0 6px var(--bg),0 0 0 10px var(--main);display:grid;place-content:center;text-align:center}
-#go small{display:block;font:700 min(2.5vh,19px)/1.2 "Josefin Sans";margin-top:8px}
-#go:active{transform:scale(.96)}
+/* onder het beeld, zodat niemand achter de knop verdwijnt */
+#go{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);height:96px;padding:8px 52px 0;border-radius:999px;background:var(--acc);color:var(--ink);font:400 56px/1 Limelight;box-shadow:0 0 0 5px var(--bg),0 0 0 9px var(--main);display:flex;align-items:center;gap:22px;white-space:nowrap}
+#go small{font:700 19px/1.2 "Josefin Sans"}
+#go:active{transform:translateX(-50%) scale(.97)}
+#laatste{position:fixed;top:20px;right:24px}
 #beheer{position:fixed;top:20px;left:24px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
 body.vol #beheer{display:none}
 
@@ -59,12 +61,14 @@ body.vol #beheer{display:none}
 #melding p{margin-bottom:22px;font-size:20px}
 
 /* resultaat */
-#klaar{display:grid;grid-template-columns:auto minmax(260px,420px);justify-content:center;align-items:center;gap:7vw;padding:3vh 24px;background:var(--bg);z-index:10}
+#klaar{display:grid;grid-template-columns:auto minmax(260px,420px);justify-content:center;align-items:center;gap:7vw;padding:3vh 24px;background:var(--bg);z-index:10;overflow:auto}
 #klaar canvas{height:94vh;box-shadow:0 18px 50px #0007;animation:eruit 1.1s cubic-bezier(.2,.8,.3,1)}
 @keyframes eruit{from{transform:translateY(-100vh)}}
-#klaar h1{font:400 min(9vh,72px)/1 Limelight;margin-bottom:16px}
+#klaar h1{font:400 min(8vh,64px)/1 Limelight;margin-bottom:16px}
 #klaar p{font-size:21px;margin-bottom:26px}
-#klaar .knop{display:block;width:100%;font-size:24px;min-height:72px;margin-bottom:14px}
+#klaar .knop{display:block;width:100%;font-size:24px;min-height:68px;margin-bottom:12px}
+#klaar #opengsm{display:none;text-align:center;padding-top:20px}
+#klaar #gooiweg{font-size:19px;min-height:52px}
 #qrvak{display:flex;gap:18px;align-items:center;margin-bottom:22px}
 #klaar #qr{height:min(34vh,250px);width:auto;flex:none;border-radius:10px;box-shadow:none;animation:none;background:#fff}
 #klaar #qrvak p{margin:0;font-size:20px}
@@ -82,11 +86,19 @@ a.knop{text-decoration:none;display:inline-flex;align-items:center;min-height:48
 #beheren{background:#f6f1e7;color:#26231f;--main:#26231f;--ink:#fff;overflow:auto;padding:32px 24px 60px;z-index:40}
 #beheren>div{max-width:860px;margin:0 auto}
 #beheren h1{font:400 40px/1.1 Limelight;margin-bottom:8px}
-#beheren form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:26px 0 14px}
+#beheren form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:12px 0 0}
 #beheren form label{flex:1;min-width:220px}
-.act{border-top:1px solid #26231f33;padding:20px 0}
-.act h2{font-size:24px;margin-bottom:10px}
-.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:16px}
+.act{background:#fff;border-radius:18px;padding:26px 26px 22px;margin:18px 0;box-shadow:0 2px 10px #26231f1c}
+.act h2{font:400 38px/1.1 Limelight;overflow-wrap:anywhere}
+.stand{font-size:20px;margin:8px 0 18px}
+.stand b{font-size:26px}
+.gedeeld{margin-top:14px;border-top:1px solid #26231f22;padding-top:14px}
+.oudact{border-top:1px solid #26231f33;padding:16px 0}
+.oudact h2{font-size:21px}.oudact .stand{font-size:17px;margin:2px 0 10px}.oudact .stand b{font-size:inherit}
+#beheren section{border-top:1px solid #26231f33;margin-top:34px;padding-top:24px}
+#beheren section h2{font-size:24px}
+#beheren summary{font-size:24px;font-weight:700;cursor:pointer;min-height:48px;padding-top:8px}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-bottom:16px}
 .link{border:1px solid #26231f33;border-radius:14px;padding:16px}
 .link h3{font-size:18px}
 .link .uitleg{margin:4px 0 14px}
@@ -121,6 +133,40 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
 #gekozen{background:#fff;border-radius:10px;padding:14px 16px;margin-top:14px}
 .uitleg{font-size:16px;margin-top:8px}
 @media (max-width:900px){#podium{grid-template-columns:1fr auto 96px;gap:16px}#vakjes{width:96px}}
+/* rechtop: gsm of staand scherm */
+@media (max-aspect-ratio:1/1){
+  #podium{grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;gap:32px;padding:150px 24px 130px}
+  #beeld{grid-column:1;height:auto;width:min(100%,calc((100vh - 420px)*1.5))}
+  #vakjes{grid-column:1;flex-direction:row;width:min(100%,560px)}.vak{flex:1}
+  #stop{bottom:auto;top:20px}
+  #tekst{left:20px;right:20px}
+  #klaar{display:flex;flex-direction:column;justify-content:safe center;gap:22px;padding:24px}
+  #klaar>canvas{height:54vh}#klaar>div{width:min(100%,460px)}#klaar h1{text-align:center}
+  #maak{grid-template-columns:minmax(0,1fr);grid-template-rows:44vh minmax(0,1fr)}
+  #werk{height:44vh;padding:2vh}#werk canvas{height:40vh}#paneel{height:auto;padding:20px 20px 60px}
+}
+/* gsm: de strip staat al op dit toestel, dus een knop in plaats van een QR-code */
+@media (max-width:600px),(max-height:500px){
+  #go small,#klaar #qr{display:none}
+  #klaar.heeftlink #opengsm{display:block}
+  #klaar .knop{font-size:20px;min-height:56px;padding-top:12px}
+  #beheren{padding:22px 16px 50px}
+  #beheer .knop,#laatste{padding:8px 14px 4px;font-size:15px;min-height:44px}#beheer{left:14px}#laatste{right:14px}
+  #klaar>canvas{height:42vh}#klaar h1{font-size:34px;margin-bottom:10px}#klaar p,#klaar #qrvak p{font-size:18px}#klaar #qrvak{margin-bottom:14px}
+  #paneel h1{font-size:28px}
+}
+/* gsm op zijn kant */
+@media (max-height:500px) and (min-aspect-ratio:1/1){
+  #podium{grid-template-columns:150px auto 150px;justify-content:center;gap:14px;padding:16px 16px 58px}
+  #beeld{height:min(calc(100vh - 78px),calc((100vw - 380px)*2/3))}
+  #vakjes{width:84px;gap:8px}
+  #beheer,#laatste{top:12px}#beheer{left:12px}#laatste{right:12px}
+  #beheer .knop,#laatste{padding:8px 14px 4px;font-size:15px;min-height:44px}
+  #go{left:auto;right:16px;bottom:50%;transform:translateY(50%);height:118px;width:118px;padding:6px 0 0;justify-content:center;font-size:36px}
+  #go:active{transform:translateY(50%) scale(.97)}
+  #tekst{bottom:0;height:40px;font-size:18px;background:var(--bg)}#stop{left:12px;bottom:12px}
+  #klaar{gap:4vw;align-items:start}#klaar>canvas{height:94vh}#klaar h1{font-size:34px}#klaar .knop{min-height:46px;font-size:18px;margin-bottom:8px}
+}
 @media (prefers-reduced-motion:reduce){#klaar canvas,#tel.plof{animation:none}}
 </style>
 </head>
@@ -130,8 +176,8 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
   <div id="beeld">
     <video id="video" autoplay playsinline muted></video>
     <div id="tel" aria-live="assertive"></div>
-    <div id="tekst" hidden></div>
   </div>
+  <div id="tekst" hidden></div>
   <div id="vakjes" hidden><div class="vak"></div><div class="vak"></div><div class="vak"></div></div>
   <button id="stop" class="knop lijn" hidden>Stoppen</button>
 </div>
@@ -141,6 +187,7 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
     <button id="feest" class="knop">Volledig scherm</button>
     <button id="open" class="knop lijn">Aanpassen</button>
   </div>
+  <button id="laatste" class="knop lijn" hidden>Laatste QR-code</button>
   <button id="go">Start<small>of druk op spatie</small></button>
 </div>
 
@@ -149,8 +196,10 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
   <div>
     <h1>Dat zijn jullie!</h1>
     <div id="qrvak" hidden><canvas id="qr"></canvas><p id="qrtekst" role="status"></p></div>
+    <a id="opengsm" class="knop" target="_blank" rel="noopener">Open jullie strip</a>
     <button id="nogeens" class="knop">Nog een strip</button>
     <button id="terug" class="knop lijn">Klaar</button>
+    <button id="gooiweg" class="knop lijn">Weggooien en opnieuw</button>
     <div id="balk"><i></i></div>
   </div>
 </div>
@@ -227,14 +276,18 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
   <p id="kiesstand" role="status"></p>
 </form></div>
 <div id="beheren" class="scherm" hidden><div>
-  <h1>Activiteiten</h1>
-  <p>Elke activiteit heeft een eigen link, een eigen kader en een eigen map op je Google Drive.</p>
-  <p style="margin-top:20px"><button class="knop" id="algemeen">Kopieer de link voor gasten</button></p>
-  <p class="uitleg">Gasten vullen daar de naam van de activiteit in. Je kan ook de link van één activiteit doorsturen, dan hoeft dat niet.</p>
-  <form id="nieuw"><label><span>Nieuwe activiteit</span><input type="text" id="nieuwnaam" maxlength="60" autocomplete="off"></label><button class="knop">Maken</button></form>
+  <h1>Live activiteiten</h1>
   <p id="beheerstand" role="status"></p>
   <div id="acts"></div>
-  <p style="margin-top:20px"><a id="hoofdmap" class="knop lijn" target="_blank" rel="noopener" hidden>Open de hoofdmap op Drive</a></p>
+  <section><h2>Nieuwe activiteit</h2>
+    <form id="nieuw"><label><span>Naam</span><input type="text" id="nieuwnaam" maxlength="60" autocomplete="off"></label><button class="knop">Maken</button></form>
+  </section>
+  <section><h2>Algemene link voor gasten</h2>
+    <p style="margin:6px 0 14px">Gasten vullen daar zelf de naam van de activiteit in.</p>
+    <button class="knop" id="algemeen">Kopieer de algemene link</button>
+  </section>
+  <section><details id="oudevak"><summary id="oudetitel">Oude activiteiten</summary><div id="oude"></div></details></section>
+  <section><a id="hoofdmap" class="knop lijn" target="_blank" rel="noopener" hidden>Open de hoofdmap op Drive</a></section>
 </div></div>
 <div id="melding"><div><h2 id="fouttitel">Klaar voor de fotobooth?</h2><p id="fout">Zet eerst de camera aan. Kies in het venster dat verschijnt voor toestaan.</p><button id="opnieuw" class="knop">Camera aanzetten</button><button id="naam" class="knop" hidden>Naam invullen</button><button id="kopie" class="knop lijn" hidden>Kopieer de link</button><p id="detail"></p></div></div>
 <div id="flits"></div>
@@ -2660,7 +2713,7 @@ async function _startCamera(){
     if(!navigator.mediaDevices)throw new Error();
     if(stroom){stroom.getTracks().forEach(t=>{t.onended=null;t.stop()});stroom=null}
     const maat={width:{ideal:1920},height:{ideal:1080}};
-    const open=id=>navigator.mediaDevices.getUserMedia({audio:false,video:id?{...maat,deviceId:{exact:id}}:maat});
+    const open=id=>navigator.mediaDevices.getUserMedia({audio:false,video:id?{...maat,deviceId:{exact:id}}:{...maat,facingMode:'user'}});
     let st=null;
     if(S.camera?.id)st=await open(S.camera.id).catch(e=>{if(e.name==='NotAllowedError')throw e;return null});
     st??=await open();
@@ -2671,7 +2724,7 @@ async function _startCamera(){
     }
     stroom=st;video.srcObject=st;await video.play();
     st.getVideoTracks()[0].onended=()=>{stroom=null;setTimeout(startCamera,1000)};
-    $('melding').hidden=true;onthoudCam(true);if(vraagNaam&&$('kies').hidden)toonNaamvraag();await lijstCameras();return true;
+    $('melding').hidden=true;onthoudCam(true);wakker();if(vraagNaam&&$('kies').hidden)toonNaamvraag();await lijstCameras();return true;
   }catch(e){$('fouttitel').textContent='De camera werkt nog niet';$('fout').textContent=foutTekst(e);$('opnieuw').textContent='Probeer opnieuw';$('kopie').hidden=e.name!=='NotAllowedError';$('detail').textContent=`Geprobeerd om ${new Date().toLocaleTimeString('nl-BE')}. Melding: ${e.name||''} ${e.message||''}`;$('melding').hidden=false;return false}
 }
 async function lijstCameras(){
@@ -2692,7 +2745,7 @@ let ac;function piep(f,d=.12,v=.25){if(!S.geluid)return;try{ac??=new AudioContex
 
 /* ---------- bewaren ---------- */
 const twee=n=>String(n).padStart(2,'0');
-function naam(){const[d,t]=new Date().toLocaleString('sv-SE',{timeZone:'Europe/Brussels'}).split(' '),[u,m,c]=t.split(':');return`fotobooth_${d}_${u}u${m}-${c}_${Math.random().toString(36).slice(2,6).padEnd(4,'0')}.jpg`}
+function naam(){const[d,t]=new Date().toLocaleString('sv-SE',{timeZone:'Europe/Brussels'}).split(' '),[u,m,c]=t.split(':');return`fotobooth_${d}_${u}u${m}-${c}_${Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>(b%36).toString(36)).join('')}.jpg`}
 /* via de koppeling mag een foto hoogstens zo'n 750 kB zijn */
 async function jpeg(cv){for(const q of[.92,.86,.8,.72,.6,.45]){const b=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',q));if(!b)throw new Error('geen beeld');if(b.size<740000||q===.45)return b}}
 
@@ -2714,6 +2767,8 @@ async function vraag(v){
 const b64=b=>new Promise((ok,nee)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>nee(r.error);r.readAsDataURL(b)});
 /* x = {n, blob, slug, code}; het script herkent de naam, dus opnieuw proberen maakt niets dubbel */
 const upload=async x=>(await vraag({actie:'strip',slug:x.slug,code:x.code,naam:x.n,data:await b64(x.blob)})).link;
+// x.weg: de gasten hebben deze strip weggegooid
+const verwerk=async x=>{if(x.weg)return vraag({actie:'weg',slug:x.slug,code:x.code,naam:x.n});x.link=await upload(x);if(x===laatste)toonQR()};
 /* strips die nog niet op Drive staan; blijven bewaard als de browser dichtgaat */
 let rij=[],rijBezig=false,rijWacht=false;
 const bezigMet=new Set(),rijOpslaan=()=>schrijf('rij',rij).catch(console.warn);
@@ -2721,7 +2776,7 @@ const vanzelf=e=>e?.zelf;
 const af=async x=>{rij=rij.filter(y=>y!==x);await rijOpslaan()};
 async function rijLeeg(){
   if(rijBezig||rijWacht||!navigator.onLine)return;rijBezig=true;
-  try{for(let x;x=rij.find(y=>!bezigMet.has(y));){bezigMet.add(x);try{await upload(x);await af(x)}finally{bezigMet.delete(x)}}}
+  try{for(let x;x=rij.find(y=>!bezigMet.has(y));){bezigMet.add(x);try{const w=x.weg;await verwerk(x);if(w||!x.weg)await af(x)}finally{bezigMet.delete(x)}}}
   catch(e){console.warn('Drive:',e.message);if(!vanzelf(e))rijWacht=true}
   finally{rijBezig=false;toonDrive()}
 }
@@ -2731,32 +2786,47 @@ function tekenQR(c,t){
   c.width=c.height=(n+2*r)*m;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';
   for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(q.isDark(i,j))x.fillRect((j+r)*m,(i+r)*m,m,m);
 }
-async function naarDrive(x,weg){
-  $('qr').hidden=true;$('qrtekst').textContent='Jullie QR-code komt eraan.';$('qrvak').hidden=false;
-  bezigMet.add(x);rij.push(x);await rijOpslaan();
-  try{
-    let link;for(let i=0;!link;i++)try{link=await upload(x)}catch(e){if(i>1||!vanzelf(e))throw e;await wacht(2000)}
-    await af(x);rijWacht=false;
-    if(!weg()){tekenQR($('qr'),link);$('qr').hidden=false;$('qrtekst').textContent='Scan de code met je telefoon en download jullie strip.';aftel(60)}
-  }catch(e){console.warn('Drive:',e.message);if(!vanzelf(e))rijWacht=true;if(!weg())$('qrtekst').textContent='De QR-code lukt nu niet. Jullie strip is wel bewaard en komt later op Google Drive.'}
-  finally{bezigMet.delete(x);rijLeeg()}
+function toonQR(){
+  const x=laatste;if(!x)return;$('qrvak').hidden=false;$('qr').hidden=!x.link;$('klaar').classList.toggle('heeftlink',!!x.link);
+  if(!x.link){$('qrtekst').textContent=x.mis?'De QR-code lukt nu niet. Jullie strip is wel bewaard en komt later op Google Drive.':'Jullie QR-code komt eraan.';return}
+  tekenQR($('qr'),x.link);$('opengsm').href=x.link;
+  $('qrtekst').textContent=matchMedia('(max-width:600px),(max-height:500px)').matches?'Open jullie strip en bewaar hem op deze gsm.':'Scan de code met je telefoon en download jullie strip.';
+  if(!$('klaar').hidden)aftel(60);
 }
-function toonDrive(){$('nogrij').hidden=!rij.length;$('nogtekst').textContent=rij.length===1?'1 strip staat nog niet op Drive.':`${rij.length} strips staan nog niet op Drive.`}
+async function naarDrive(x){
+  toonQR();bezigMet.add(x);rij.push(x);await rijOpslaan();
+  try{
+    for(let i=0;!x.link&&!x.weg;i++)try{x.link=await upload(x)}catch(e){if(i>1||!vanzelf(e))throw e;await wacht(2000)}
+    rijWacht=false;if(!x.weg)await af(x);
+  }catch(e){console.warn('Drive:',e.message);if(!vanzelf(e))rijWacht=true;x.mis=true}
+  finally{bezigMet.delete(x);if(x===laatste)toonQR();rijLeeg()}
+}
+async function gooiWeg(x){
+  x.weg=true;if(!rij.includes(x))rij.push({n:x.n,slug:x.slug,code:x.code,weg:true});
+  laatste=null;await rijOpslaan();rijLeeg();
+}
+function toonDrive(){const n=rij.filter(x=>!x.weg).length;$('nogrij').hidden=!n;$('nogtekst').textContent=n===1?'1 strip staat nog niet op Drive.':`${n} strips staan nog niet op Drive.`}
 $('nu').onclick=()=>{rijWacht=false;rijLeeg()};
 function opslaan(n,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
-$('nogopslaan').onclick=async()=>{for(const x of[...rij]){opslaan(x.n,x.blob);await wacht(400)}};
+$('nogopslaan').onclick=async()=>{for(const x of rij.filter(x=>!x.weg)){opslaan(x.n,x.blob);await wacht(400)}};
 
 
 /* ---------- het verloop ---------- */
-let vraagNaam=false,laatste=null,bezig=0,ronde_=0,klok=null,beurt=0;
+let vraagNaam=false,laatste=null,bezig=0,ronde_=0,klok=null,wegzeker=0;
 function aftel(s){clearTimeout(klok);$('balk').firstElementChild.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:s*1000,fill:'forwards'});klok=setTimeout(()=>toon('start'),s*1000)}
-function toon(w){$('start').hidden=w!=='start';$('klaar').hidden=w!=='klaar';$('maak').hidden=w!=='maak';$('vakjes').hidden=$('stop').hidden=w!=='foto';$('tekst').hidden=true;$('tel').textContent='';clearTimeout(klok)}
+function toon(w){$('start').hidden=w!=='start';$('klaar').hidden=w!=='klaar';$('maak').hidden=w!=='maak';$('vakjes').hidden=$('stop').hidden=w!=='foto';$('tekst').hidden=true;$('tel').textContent='';clearTimeout(klok);
+  clearTimeout(wegzeker);wegzeker=0;$('gooiweg').textContent='Weggooien en opnieuw';toonLaatste()}
+// de laatste strip blijft een kwartier op te vragen, tot de volgende gemaakt is
+const toonLaatste=()=>{if(laatste&&Date.now()-laatste.t>9e5)laatste=null;$('laatste').hidden=!laatste};setInterval(()=>{if($('klaar').hidden)toonLaatste()},3e4);
+/* houdt het scherm aan zolang de fotobooth open staat */
+let slot=null;async function wakker(){if(document.hidden||!stroom||(slot&&!slot.released))return;try{slot=await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',wakker);addEventListener('pointerdown',wakker);setInterval(wakker,3e4);
 async function fotos(){
   if(bezig)return;bezig=1;const r=++ronde_,weg=()=>r!==ronde_;
   try{
     if(!document.fullscreenElement)document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{});
     if(!stroom&&!await startCamera())return;
-    navigator.wakeLock?.request('screen').catch(()=>{});
+    wakker();
     const vak=[...document.querySelectorAll('.vak')],klaar=[];
     vak.forEach((v,i)=>{v.textContent=i+1;v.className='vak'});
     toon('foto');
@@ -2773,15 +2843,19 @@ async function fotos(){
     }
     $('tekst').textContent='Even geduld, jullie strip komt eraan.';
     await tekenStrip($('strip'),klaar);if(weg())return;
-    toon('klaar');
-    const kijk=++beurt;aftel(60);
-    laatste={n:naam(),blob:await jpeg($('strip')),slug:A.slug,code:A.code};
-    naarDrive(laatste,()=>kijk!==beurt||$('klaar').hidden);
+    laatste=null;$('qrvak').hidden=true;$('klaar').classList.remove('heeftlink');toon('klaar');aftel(60);
+    const x={n:naam(),blob:await jpeg($('strip')),slug:A.slug,code:A.code,t:Date.now()};if(weg())return;
+    laatste=x;naarDrive(x);
   }catch(e){console.error(e);toon('start');startCamera()}
   finally{$('flits').className=$('flits').className==='aan'?'':$('flits').className;if(r===ronde_)bezig=0}
 }
 $('go').onclick=$('nogeens').onclick=fotos;
 $('terug').onclick=()=>toon('start');
+$('laatste').onclick=()=>{if(!laatste)return;toon('klaar');aftel(60);toonQR()};
+$('gooiweg').onclick=()=>{if(!laatste||bezig)return;
+  if(!wegzeker){$('gooiweg').textContent='Zeker? Tik nog eens';wegzeker=setTimeout(()=>{wegzeker=0;$('gooiweg').textContent='Weggooien en opnieuw'},4000);return}
+  gooiWeg(laatste);fotos()};
+if(!document.fullscreenEnabled)$('feest').hidden=true;
 $('stop').onclick=()=>{ronde_++;bezig=0;$('flits').className='';toon('start')};
 $('opnieuw').onclick=async()=>{const b=$('opnieuw');b.disabled=true;b.textContent='Even proberen';onthoudCam(true);await startCamera();b.disabled=false};
 $('kopie').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('kopie').textContent='Link gekopieerd'}catch{$('detail').textContent=location.href}};
@@ -2845,12 +2919,44 @@ function toonActs(){
     const d=el('div','link'),r=el('div','rij'),o=el('a','knop','Openen'),k=el('button','knop lijn','Kopieer de link');
     o.href=link;k.onclick=async()=>{try{await navigator.clipboard.writeText(link);k.textContent='Link gekopieerd'}catch{k.textContent=link}};
     r.append(o,k);d.append(el('h3','',titel),el('p','uitleg',uitleg),r);return d};
-  $('acts').replaceChildren(...acts.map(a=>{
-    const d=el('div','act'),h=el('h2','',a.naam),r=el('div'),l=el('div','links'),x=el('div','rij'),w=el('button','knop lijn','Naam wijzigen'),m=el('a','knop lijn','Map op Drive');
+  const mapknop=a=>{const m=el('a','knop lijn','Map op Drive');m.href=a.map;m.target='_blank';m.rel='noopener';return m};
+  // tweede tik als bevestiging
+  const zeker=(b,vraagtekst,doe)=>{let t=0;const tekst=b.textContent;b.onclick=async()=>{if(!t){b.textContent=vraagtekst;t=setTimeout(()=>{t=0;b.textContent=tekst},5000);return}clearTimeout(t);t=0;b.disabled=true;b.textContent='Even geduld';await doe();b.disabled=false;b.textContent=tekst}};
+  const verplaats=(a,oud)=>async()=>{try{a.oud=(await vraag({actie:'oud',beheer,slug:a.slug,oud})).oud;toonActs();$('beheerstand').textContent=oud?`${a.naam} staat nu bij de oude activiteiten.`:`${a.naam} is weer live.`}catch{$('beheerstand').textContent='Dat lukte niet. Probeer opnieuw.'}};
+  const deelvak=a=>{
+    const d=el('div','gedeeld'),p=el('p'),r=el('div','rij');r.style.marginTop='10px';d.append(p,r);
+    const zet=async aan=>{try{const j=await vraag({actie:'deel',beheer,slug:a.slug,aan});a.t={...a.t,gedeeld:j.gedeeld};teken()}catch{p.textContent='Dat lukte niet. Probeer opnieuw.'}};
+    const teken=()=>{
+      if(!a.t||a.t.weg){d.hidden=true;return}d.hidden=false;
+      if(a.t.gedeeld){p.textContent='De map is gedeeld: wie de link heeft, ziet alle strips.';const k=el('button','knop','Kopieer de link van de map'),s=el('button','knop lijn','Stop met delen');
+        k.onclick=async()=>{try{await navigator.clipboard.writeText(a.map);k.textContent='Link gekopieerd'}catch{k.textContent=a.map}};s.onclick=()=>{s.disabled=true;zet(false)};r.replaceChildren(k,s)}
+      else{p.textContent='De map is privé: enkel jij ziet alle strips samen.';const k=el('button','knop lijn','Deel de map met iedereen');zeker(k,'Zeker? Alle strips worden zichtbaar',()=>zet(true));r.replaceChildren(k)}};
+    a.deel=teken;teken();return d};
+  const stand=a=>{const p=el('p','stand');a.stand=()=>{const t=a.t;if(!t){p.textContent='Strips tellen.';return}if(t.weg){p.textContent='De map op Drive is niet gevonden.';return}
+    const b=el('b','',String(t.aantal));p.replaceChildren(b,t.aantal===1?' strip':' strips',t.laatste?', laatste '+wanneer(t.laatste):'')};a.stand();return p};
+  $('acts').replaceChildren(...acts.filter(a=>!a.oud).map(a=>{
+    const d=el('div','act'),h=el('h2','',a.naam),r=el('div'),l=el('div','links'),x=el('div','rij'),w=el('button','knop lijn','Naam wijzigen'),o=el('button','knop lijn','Naar oude activiteiten');
     l.append(blok('Voor gasten','Foto\'s nemen en enkel de camera en de tijden kiezen.',linkVan(a)),blok('Enkel voor jou','Ook het kader aanpassen. Stuur deze link niet door.',mijnLink(a)));
-    w.onclick=()=>hernoem(a,d,h,r);m.href=a.map;m.target='_blank';m.rel='noopener';
-    x.append(w,m);r.append(l,x);d.append(h,r);return d}));
+    w.onclick=()=>hernoem(a,d,h,r);o.onclick=()=>{o.disabled=true;verplaats(a,true)().finally(()=>o.disabled=false)};
+    x.append(mapknop(a),w,o);r.append(stand(a),l,x,deelvak(a));d.append(h,r);return d}));
+  const oude=acts.filter(a=>a.oud);
+  $('oudetitel').textContent=`Oude activiteiten (${oude.length})`;$('oudevak').parentElement.hidden=!oude.length;
+  $('oude').replaceChildren(...oude.map(a=>{
+    const d=el('div','oudact'),x=el('div','rij'),o=el('button','knop lijn','Terug naar live');
+    o.onclick=()=>{o.disabled=true;verplaats(a,false)().finally(()=>o.disabled=false)};
+    x.append(mapknop(a),o);d.append(el('h2','',a.naam),stand(a),x,deelvak(a));return d}));
 }
+const wanneer=t=>{const d=new Date(t),z={timeZone:'Europe/Brussels'},dag=x=>x.toLocaleDateString('sv-SE',z),uur=d.toLocaleTimeString('nl-BE',{...z,hour:'2-digit',minute:'2-digit'}).replace(':','u');
+  return dag(d)===dag(new Date())?'om '+uur:'op '+d.toLocaleDateString('nl-BE',{...z,day:'numeric',month:'long'})+' om '+uur};
+let telBezig=false;
+async function telStrips(){
+  if(telBezig||$('beheren').hidden||document.hidden||!beheer)return;
+  const wie=acts.filter(a=>!a.oud||$('oudevak').open||!a.t);if(!wie.length)return;telBezig=true;
+  try{for(let i=0;i<wie.length;i+=8){const deel=wie.slice(i,i+8),j=await vraag({actie:'telling',beheer,slugs:deel.map(a=>a.slug)});
+    for(const a of deel){const was=a.t;a.t=j.telling[a.slug];a.stand?.();if(!was||was.gedeeld!==a.t.gedeeld||was.weg!==a.t.weg)a.deel?.()}}}
+  catch(e){console.warn('tellen:',e.message)}finally{telBezig=false}
+}
+setInterval(telStrips,60000);document.addEventListener('visibilitychange',telStrips);$('oudevak').addEventListener('toggle',telStrips);
 function hernoem(a,d,h,r){
   const f=document.createElement('form'),l=document.createElement('label'),t=document.createElement('span'),i=document.createElement('input'),ok=document.createElement('button'),nee=document.createElement('button'),p=document.createElement('p');
   t.textContent='Nieuwe naam';i.type='text';i.maxLength=60;i.autocomplete='off';i.value=a.naam;l.append(t,i);ok.className='knop';ok.textContent='Bewaren';nee.type='button';nee.className='knop lijn';nee.textContent='Annuleren';p.setAttribute('role','status');
@@ -2859,18 +2965,18 @@ function hernoem(a,d,h,r){
   f.onsubmit=async e=>{e.preventDefault();const naam=i.value.trim();if(ok.disabled)return;if(!naam){p.textContent='Vul eerst een naam in.';return}if(naam===a.naam)return dicht();
     ok.disabled=nee.disabled=true;p.textContent='De naam wordt veranderd.';
     try{a.naam=(await vraag({actie:'hernoem',beheer,slug:a.slug,naam})).naam;h.textContent=a.naam;dicht();$('beheerstand').textContent=`De naam is nu ${a.naam}. Gasten vullen vanaf nu deze naam in.`}
-    catch(e){p.textContent=/bestaat al/.test(e.message)?'Er is al een activiteit met die naam. Kies een andere naam.':/ontbreekt/.test(e.message)?'Gebruik minstens één letter of cijfer.':'Dat lukte niet. Probeer opnieuw.';ok.disabled=nee.disabled=false}}
+    catch(e){p.textContent=/bestaat al/.test(e.message)?'Er is al een activiteit met die naam, misschien bij de oude. Kies een andere naam.':/ontbreekt/.test(e.message)?'Gebruik minstens één letter of cijfer.':'Dat lukte niet. Probeer opnieuw.';ok.disabled=nee.disabled=false}}
 }
 async function toonBeheer(){
   if(ot)await stuurOntwerp();
   A=null;$('beheren').hidden=false;$('melding').hidden=true;$('beheerstand').textContent='Even laden.';
-  try{const j=await vraag({actie:'lijst',beheer});acts=j.lijst;$('hoofdmap').href=j.hoofdmap;$('hoofdmap').hidden=false;$('beheerstand').textContent=acts.length?'':'Maak hierboven je eerste activiteit.';toonActs()}
+  try{const j=await vraag({actie:'lijst',beheer});acts=j.lijst;$('hoofdmap').href=j.hoofdmap;$('hoofdmap').hidden=false;$('beheerstand').textContent=acts.length?'':'Maak hieronder je eerste activiteit.';toonActs();telStrips()}
   catch(e){$('beheerstand').textContent=/beheerder/.test(e.message)?'Deze beheerlink klopt niet meer.':'Google Drive antwoordt niet. Kijk of je internet hebt en herlaad de pagina.'}
 }
 $('nieuw').onsubmit=async e=>{e.preventDefault();const naam=$('nieuwnaam').value.trim(),b=$('nieuw').querySelector('button');if(!naam||b.disabled)return;
   b.disabled=true;$('beheerstand').textContent='De map wordt gemaakt.';
-  try{const a=await vraag({actie:'nieuw',beheer,naam});acts.unshift(a);toonActs();$('nieuwnaam').value='';$('beheerstand').textContent=`${a.naam} is klaar.`}
-  catch(e){$('beheerstand').textContent=/bestaat al/.test(e.message)?'Er is al een activiteit met die naam. Kies een andere naam.':'Dat lukte niet. Probeer opnieuw.'}
+  try{const a=await vraag({actie:'nieuw',beheer,naam});acts.unshift(a);a.t={aantal:0,gedeeld:false};toonActs();$('nieuwnaam').value='';$('beheren').scrollTo({top:0,behavior:'smooth'});$('beheerstand').textContent=`${a.naam} is klaar.`}
+  catch(e){$('beheerstand').textContent=/bestaat al/.test(e.message)?'Er is al een activiteit met die naam, misschien bij de oude. Kies een andere naam.':'Dat lukte niet. Probeer opnieuw.'}
   b.disabled=false};
 $('naam').onclick=()=>{location.hash=''};
 $('algemeen').onclick=async()=>{const l=location.origin+location.pathname;try{await navigator.clipboard.writeText(l);$('algemeen').textContent='Link gekopieerd'}catch{$('algemeen').textContent=l}};
@@ -2892,6 +2998,7 @@ $('kiesvorm').onsubmit=async e=>{e.preventDefault();const naam=$('kiesnaam').val
 async function geenToegang(t,x){$('beheren').hidden=true;$('fouttitel').textContent=t;$('fout').textContent=x;$('opnieuw').hidden=$('kopie').hidden=true;$('naam').hidden=false;$('detail').textContent='';$('melding').hidden=false}
 async function naarLink(){
   if(ot)await stuurOntwerp();
+  laatste=null;
   let h=location.hash.slice(1);const s=h.match(/^(beheer|ik\.[a-z0-9-]+\.\w+)\.([0-9a-f]{32})$/);
   if(s){bewaarplek.beheer=s[2];h=s[1];history.replaceState(null,'','#'+h)}
   const mijn=h.startsWith('ik.')&&h.split('.').length===3;if(mijn)h=h.slice(3);
@@ -2914,7 +3021,7 @@ async function naarLink(){
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='8ef77d16c303';
+const VERSIE='51f3ac5908ff';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
