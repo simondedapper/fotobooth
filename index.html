@@ -30,6 +30,18 @@ button{cursor:pointer;border:0;background:none;min-height:48px}
 #beeld{grid-column:2;position:relative;height:min(calc(100vh - 190px),calc((100vw - 420px)*2/3));aspect-ratio:3/2;background:#0006;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px var(--main),0 0 0 11px var(--bg),0 0 0 13px var(--main)}
 video{width:100%;height:100%;object-fit:cover;display:block}
 video.spiegel{transform:scaleX(-1)}
+/* vintage: dezelfde stappen als vintage() verderop, zodat het beeld en de strip op elkaar lijken */
+.film{position:absolute;inset:0;pointer-events:none;display:none}
+#beeld{isolation:isolate}
+#beeld.vintage .film{display:block}
+#beeld.vintage video{filter:sepia(.28) saturate(1.3) contrast(.94) brightness(1.06)}
+.film.tint{mix-blend-mode:multiply;background:radial-gradient(farthest-corner,#fff7dc 45%,#dcc69a)}
+.film.waas{mix-blend-mode:screen;background:#201605}
+.film.korrel{mix-blend-mode:overlay;opacity:.16}
+#sfeer{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--bg)}
+#sfeer[hidden]{display:none}
+#sfeer button{min-height:44px;padding:6px 20px 2px;border:0;border-radius:999px;background:transparent;color:var(--main);font:700 18px/1 "Josefin Sans";cursor:pointer}
+#sfeer button[aria-pressed=true]{background:var(--main);color:var(--bg)}
 #vakjes{grid-column:3;display:flex;flex-direction:column;gap:16px;width:150px}
 .vak{aspect-ratio:3/2;border:2px dashed color-mix(in srgb,var(--main) 55%,transparent);border-radius:6px;display:grid;place-items:center;font:400 34px/1 Limelight;overflow:hidden}
 .vak.nu{border:3px solid var(--acc);color:var(--acc)}
@@ -148,6 +160,7 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
 /* gsm: de strip staat al op dit toestel, dus een knop in plaats van een QR-code */
 @media (max-width:600px),(max-height:500px){
   #go small,#klaar #qr{display:none}
+  #sfeer{bottom:8px;padding:2px}#sfeer button{padding:4px 13px 0;font-size:15px}
   #klaar.heeftlink #opengsm{display:block}
   #klaar .knop{font-size:20px;min-height:56px;padding-top:12px}
   #beheren{padding:22px 16px 50px}
@@ -175,6 +188,8 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
 <div id="podium" class="scherm">
   <div id="beeld">
     <video id="video" autoplay playsinline muted></video>
+    <div class="film tint"></div><div class="film waas"></div><div class="film korrel"></div>
+    <div id="sfeer" role="group" aria-label="Sfeer van de foto's"><button data-v="" aria-pressed="true">Normaal</button><button data-v="1" aria-pressed="false">Vintage</button></div>
     <div id="tel" aria-live="assertive"></div>
   </div>
   <div id="tekst" hidden></div>
@@ -2744,8 +2759,26 @@ function neemFoto(){
   const vw=video.videoWidth,vh=video.videoHeight;if(!vw||!stroom)throw new Error('geen beeld');
   const w=Math.min(vw,vh*1.5),h=w/1.5,c=document.createElement('canvas');c.width=FOTO.w;c.height=FOTO.h;
   const x=c.getContext('2d');x.imageSmoothingQuality='high';if(S.spiegel){x.translate(c.width,0);x.scale(-1,1)}
-  x.drawImage(video,(vw-w)/2,(vh-h)/2,w,h,0,0,c.width,c.height);return c;
+  x.drawImage(video,(vw-w)/2,(vh-h)/2,w,h,0,0,c.width,c.height);if(sfeer)vintage(c);return c;
 }
+/* sfeer van een oude filmcamera: warm, wat verbleekt, donkere hoeken en korrel. Zonder ctx.filter, want dat kent Safari niet */
+let sfeer=false;
+const korrel=document.createElement('canvas');korrel.width=korrel.height=256;
+{const x=korrel.getContext('2d'),d=x.createImageData(256,256);for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=128+(Math.random()+Math.random()-1)*127;d.data[i+3]=255}x.putImageData(d,0,0);document.querySelector('.korrel').style.backgroundImage=`url(${korrel.toDataURL()})`}
+function vintage(c){
+  const x=c.getContext('2d'),w=c.width,h=c.height,p=x.getImageData(0,0,w,h),d=p.data,k=v=>v<0?0:v>255?255:v;
+  for(let i=0;i<d.length;i+=4){
+    const r=d[i],g=d[i+1],b=d[i+2],
+      R=k(r*.83+g*.2153+b*.0529),G=k(r*.0977+g*.9121+b*.047),B=k(r*.0762+g*.1495+b*.7567), // sepia .28
+      l=.213*R+.715*G+.072*B,f=v=>(k(l+(v-l)*1.3)*.94+7.65)*1.06; // verzadiging, contrast, helderheid
+    d[i]=f(R);d[i+1]=f(G);d[i+2]=f(B)}
+  x.save();x.setTransform(1,0,0,1,0,0);x.putImageData(p,0,0);
+  const s=document.createElement('canvas');s.width=Math.round(w/24);s.height=Math.round(h/24);const y=s.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(c,0,0,s.width,s.height);
+  x.globalCompositeOperation='lighten';x.globalAlpha=.3;x.drawImage(s,0,0,w,h);x.globalAlpha=1; // zachte gloed rond lichte delen
+  x.globalCompositeOperation='multiply';x.setTransform(w/2,0,0,h/2,w/2,h/2);const v=x.createRadialGradient(0,0,0,0,0,Math.SQRT2);v.addColorStop(.45,'#fff7dc');v.addColorStop(1,'#dcc69a');x.fillStyle=v;x.fillRect(-1,-1,2,2);x.setTransform(1,0,0,1,0,0);
+  x.globalCompositeOperation='screen';x.fillStyle='#201605';x.fillRect(0,0,w,h);
+  x.globalCompositeOperation='overlay';x.globalAlpha=.16;x.fillStyle=x.createPattern(korrel,'repeat');x.fillRect(0,0,w,h);x.restore()}
+$('sfeer').onclick=e=>{const b=e.target.closest('button');if(!b)return;sfeer=!!b.dataset.v;$('beeld').classList.toggle('vintage',sfeer);for(const k of $('sfeer').children)k.setAttribute('aria-pressed',k===b)};
 
 /* ---------- geluid ---------- */
 let ac;function piep(f,d=.12,v=.25){if(!S.geluid)return;try{ac??=new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch{}}
@@ -2821,7 +2854,7 @@ $('nogopslaan').onclick=async()=>{for(const x of rij.filter(x=>!x.weg)){opslaan(
 /* ---------- het verloop ---------- */
 let vraagNaam=false,laatste=null,bezig=0,ronde_=0,klok=null,wegzeker=0;
 function aftel(s){clearTimeout(klok);$('balk').firstElementChild.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:s*1000,fill:'forwards'});klok=setTimeout(()=>toon('start'),s*1000)}
-function toon(w){$('start').hidden=w!=='start';$('klaar').hidden=w!=='klaar';$('maak').hidden=w!=='maak';$('vakjes').hidden=$('stop').hidden=w!=='foto';$('tekst').hidden=true;$('tel').textContent='';clearTimeout(klok);
+function toon(w){$('start').hidden=$('sfeer').hidden=w!=='start';$('klaar').hidden=w!=='klaar';$('maak').hidden=w!=='maak';$('vakjes').hidden=$('stop').hidden=w!=='foto';$('tekst').hidden=true;$('tel').textContent='';clearTimeout(klok);
   clearTimeout(wegzeker);wegzeker=0;$('gooiweg').textContent='Weggooien en opnieuw';toonLaatste()}
 // de laatste strip blijft hoogstens 5 minuten op te vragen, of tot de volgende gemaakt is
 const qrTijd=()=>(laatste.t+3e5-Date.now())/1000;
@@ -3061,7 +3094,7 @@ async function naarLink(){
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='75efa5da3913';
+const VERSIE='c8ac0d73ba8c';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
