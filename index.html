@@ -62,8 +62,7 @@ video.spiegel{transform:scaleX(-1)}
 #start{z-index:5;pointer-events:none}
 #start>*{pointer-events:auto}
 /* onder het beeld, zodat niemand achter de knop verdwijnt */
-#go{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);height:96px;padding:8px 52px 0;border-radius:999px;background:var(--acc);color:var(--ink);font:400 56px/1 Limelight;box-shadow:0 0 0 5px var(--bg),0 0 0 9px var(--main);display:flex;align-items:center;gap:22px;white-space:nowrap}
-#go small{font:700 19px/1.2 "Josefin Sans"}
+#go{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);height:96px;padding:8px 52px 0;border-radius:999px;background:var(--acc);color:var(--ink);font:400 56px/1 Limelight;box-shadow:0 0 0 5px var(--bg),0 0 0 9px var(--main);display:flex;align-items:center;white-space:nowrap}
 #go:active{transform:translateX(-50%) scale(.97)}
 #laatste{position:fixed;top:20px;right:24px}
 #beheer{position:fixed;top:20px;left:24px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
@@ -111,6 +110,7 @@ a.knop{text-decoration:none;display:inline-flex;align-items:center;min-height:48
 .stand b{font-size:26px}
 .persoon{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #26231f22}.persoon>div{flex:1;min-width:200px;overflow-wrap:anywhere}.persoon span{display:block;font-size:16px}
 .gedeeld{margin-top:14px;border-top:1px solid #26231f22;padding-top:14px}
+.toestellen{margin:-8px 0 18px}.toestellen p{margin-bottom:6px}.toestellen .knop{margin-top:6px}.striplijst{max-height:340px;overflow:auto;margin-top:8px;border-top:1px solid #26231f22}
 .oudact{border-top:1px solid #26231f33;padding:16px 0}
 .oudact h2{font-size:21px}.oudact .stand{font-size:17px;margin:2px 0 10px}.oudact .stand b{font-size:inherit}
 #beheren section{border-top:1px solid #26231f33;margin-top:34px;padding-top:24px}
@@ -166,7 +166,7 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
 }
 /* gsm: de strip staat al op dit toestel, dus een knop in plaats van een QR-code */
 @media (max-width:600px),(max-height:500px){
-  #go small,#klaar #qr{display:none}
+  #klaar #qr{display:none}
   #sfeer{bottom:8px;padding:2px}#sfeer button{padding:4px 13px 0;font-size:15px}
   #klaar.heeftlink #opengsm{display:block}
   #klaar .knop{font-size:20px;min-height:56px;padding-top:12px}
@@ -213,7 +213,7 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
     <button id="open" class="knop lijn">Aanpassen</button>
   </div>
   <button id="laatste" class="knop lijn" hidden>Laatste QR-code</button>
-  <button id="go">Start<small>of druk op spatie</small></button>
+  <button id="go">Start</button>
 </div>
 
 <div id="klaar" class="scherm" hidden>
@@ -2815,9 +2815,15 @@ async function vraag(v,keer=['verstuur','nieuw','strip'].includes(v.actie)?0:2){
   if(!j.ok)throw new ApiFout(j.fout||'onbekend',!/activiteit|foto|naam|beheerder|mail|map niet/.test(j.fout||''));
   return j;
 }
+/* enkel het soort toestel, met een willekeurig nummer zodat hetzelfde venster niet dubbel telt */
+const TOESTEL=(()=>{const u=navigator.userAgent,raak=navigator.maxTouchPoints>1,klein=Math.min(screen.width,screen.height)<600;
+  if(/iPhone|iPod/.test(u)||(/Android/.test(u)&&/Mobile/.test(u))||(navigator.userAgentData?.mobile&&klein))return'gsm';
+  if(/iPad|Android/.test(u)||(/Macintosh/.test(u)&&raak))return'tablet';
+  return raak&&klein&&!/Windows/.test(u)?'gsm':'computer'})();
+const TID=(()=>{const n=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');try{return sessionStorage.tid||=n()}catch{return n()}})();
 const b64=b=>new Promise((ok,nee)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>nee(r.error);r.readAsDataURL(b)});
 /* x = {n, blob, slug, code}; het script herkent de naam, dus opnieuw proberen maakt niets dubbel */
-const upload=async x=>(await vraag({actie:'strip',...(beheer&&{beheer}),slug:x.slug,code:x.code,naam:x.n,data:await b64(x.blob)})).link;
+const upload=async x=>(await vraag({actie:'strip',...(beheer&&{beheer}),slug:x.slug,code:x.code,naam:x.n,toestel:TOESTEL,data:await b64(x.blob)})).link;
 // x.weg: de gasten hebben deze strip weggegooid
 const verwerk=async x=>{if(x.weg)return vraag({actie:'weg',slug:x.slug,code:x.code,naam:x.n});x.link=await upload(x);if(x===laatste)toonQR()};
 /* strips die nog niet op Drive staan; blijven bewaard als de browser dichtgaat */
@@ -3024,17 +3030,33 @@ function toonActs(){
     a.mailteken=teken;teken();return d};
   const stand=a=>{const p=el('p','stand');a.stand=()=>{const t=a.t;if(!t){p.textContent='Strips tellen.';return}if(t.weg){p.textContent='De map op Drive is niet gevonden.';return}
     const b=el('b','',String(t.aantal));p.replaceChildren(b,t.aantal===1?' strip':' strips',t.laatste?', laatste '+wanneer(t.laatste):'')};a.stand();return p};
+  // enkel het soort toestel: hoeveel er nu open staan, en waarmee de strips gemaakt zijn
+  const SOORT={gsm:['gsm','gsm\'s'],tablet:['tablet','tablets'],computer:['computer','computers']};
+  const som=o=>Object.values(o||{}).reduce((x,y)=>x+y,0),opsom=l=>l.length>1?l.slice(0,-1).join(', ')+' en '+l.at(-1):l[0];
+  const toestelvak=a=>{
+    const d=el('div','toestellen'),nu=el('p'),met=el('p'),k=el('button','knop lijn','Bekijk het per strip'),lijst=el('div','striplijst');lijst.hidden=true;k.setAttribute('aria-expanded','false');d.append(nu,met,k,lijst);
+    let keer=0;const laad=async()=>{if(lijst.hidden)return;const w=++keer;if(!lijst.children.length)lijst.append(el('p','uitleg','Even ophalen.'));
+      let j;try{j=await vraag({actie:'strips',beheer,slug:a.slug})}catch{if(w===keer)lijst.replaceChildren(el('p','uitleg','Ophalen lukt nu niet. Probeer opnieuw.'));return}
+      if(w===keer)lijst.replaceChildren(...j.strips.map(([naam,s])=>{const r=el('div','persoon'),i=el('div');i.append(el('b','',s?SOORT[s][0][0].toUpperCase()+SOORT[s][0].slice(1):'Niet bekend'),el('span','',naam.replace(/\.jpg$/,'')));r.append(i);return r}))};
+    k.onclick=()=>{lijst.hidden=!lijst.hidden;k.textContent=lijst.hidden?'Bekijk het per strip':'Verberg de lijst';k.setAttribute('aria-expanded',!lijst.hidden);laad()};
+    let vorig=null;a.toestel=()=>{const t=a.t,n=som(t?.open),m=t?.met||{},tel=o=>Object.keys(SOORT).filter(s=>o[s]).map(s=>o[s]+' '+SOORT[s][o[s]>1?1:0]);
+      d.hidden=!t||!!t.weg||(a.oud&&!n&&!t.aantal);if(d.hidden)return;
+      nu.hidden=a.oud&&!n;nu.replaceChildren('Nu open: ',el('b','',n?opsom(tel(t.open)):'op geen enkel toestel'));
+      const l=Object.keys(SOORT).filter(s=>m[s]).map(s=>`${m[s]} met ${s==='gsm'?'een gsm':'een '+s}`);if(m.onbekend)l.push(`${m.onbekend} niet bekend`);
+      met.hidden=k.hidden=!t.aantal||!l.length;if(met.hidden)lijst.hidden=true;else met.replaceChildren('Strips gemaakt: ',el('b','',opsom(l)));
+      if(vorig!==null&&vorig!==t.aantal)laad();vorig=t.aantal};
+    a.toestel();return d};
   $('acts').replaceChildren(...acts.filter(a=>!a.oud).map(a=>{
     const d=el('div','act'),h=el('h2','',a.naam),r=el('div'),l=el('div','links'),x=el('div','rij'),w=el('button','knop lijn','Naam wijzigen'),o=el('button','knop lijn','Naar oude activiteiten');
     l.append(blok('Voor gasten','Foto\'s nemen en enkel de camera en de tijden kiezen.',linkVan(a)),blok('Enkel voor jou','Ook het kader aanpassen. Stuur deze link niet door.',mijnLink(a)));
     w.onclick=()=>hernoem(a,d,h,r);o.onclick=()=>{o.disabled=true;verplaats(a,true)().finally(()=>o.disabled=false)};
-    x.append(mapknop(a),w,o);r.append(stand(a),l,x,mailvak(a),deelvak(a));d.append(h,r);return d}));
+    x.append(mapknop(a),w,o);r.append(stand(a),toestelvak(a),l,x,mailvak(a),deelvak(a));d.append(h,r);return d}));
   const oude=acts.filter(a=>a.oud);
   $('oudetitel').textContent=`Oude activiteiten (${oude.length})`;$('oudevak').parentElement.hidden=!oude.length;
   $('oude').replaceChildren(...oude.map(a=>{
     const d=el('div','oudact'),x=el('div','rij'),o=el('button','knop lijn','Terug naar live');
     o.onclick=()=>{o.disabled=true;verplaats(a,false)().finally(()=>o.disabled=false)};
-    x.append(mapknop(a),o);d.append(el('h2','',a.naam),stand(a),x,mailvak(a),deelvak(a));return d}));
+    x.append(mapknop(a),o);d.append(el('h2','',a.naam),stand(a),toestelvak(a),x,mailvak(a),deelvak(a));return d}));
 }
 const wanneer=t=>{const d=new Date(t),z={timeZone:'Europe/Brussels'},dag=x=>x.toLocaleDateString('sv-SE',z),uur=d.toLocaleTimeString('nl-BE',{...z,hour:'2-digit',minute:'2-digit'}).replace(':','u');
   return dag(d)===dag(new Date())?'om '+uur:'op '+d.toLocaleDateString('nl-BE',{...z,day:'numeric',month:'long'})+' om '+uur};
@@ -3043,7 +3065,7 @@ async function telStrips(){
   if(telBezig||$('beheren').hidden||document.hidden||!beheer)return;
   const wie=acts.filter(a=>!a.oud||$('oudevak').open||!a.t);if(!wie.length)return;telBezig=true;
   try{for(let i=0;i<wie.length;i+=8){const deel=wie.slice(i,i+8),j=await vraag({actie:'telling',beheer,slugs:deel.map(a=>a.slug)});
-    for(const a of deel){const was=a.t;a.t=j.telling[a.slug];a.stand?.();if(a.mail!==a.t.mail||a.mailOp!==a.t.mailOp){a.mail=a.t.mail;a.mailOp=a.t.mailOp;a.mailteken?.()}if(!was||was.gedeeld!==a.t.gedeeld||was.weg!==a.t.weg)a.deel?.()}}}
+    for(const a of deel){const was=a.t;a.t=j.telling[a.slug];a.stand?.();a.toestel?.();if(a.mail!==a.t.mail||a.mailOp!==a.t.mailOp){a.mail=a.t.mail;a.mailOp=a.t.mailOp;a.mailteken?.()}if(!was||was.gedeeld!==a.t.gedeeld||was.weg!==a.t.weg)a.deel?.()}}}
   catch(e){console.warn('tellen:',e.message)}finally{telBezig=false}
 }
 setInterval(telStrips,60000);document.addEventListener('visibilitychange',telStrips);$('oudevak').addEventListener('toggle',telStrips);
@@ -3098,8 +3120,12 @@ $('mailvorm').onsubmit=async e=>{e.preventDefault();const a=A,adres=$('mailadres
   catch(e){if(/verlopen/.test(e.message))verlopen();else $('mailstand').textContent=/klopt niet/.test(e.message)?'Dit e-mailadres klopt niet. Kijk het nog eens na.':'Bewaren lukt nu niet. Kijk of je internet hebt en probeer opnieuw.'}
   b.disabled=false};
 function verlopen(){ronde_++;bezig=0;$('flits').className='';A=null;laatste=null;bewaarplek.act=null;$('mailvraag').hidden=true;toon('start');return geenToegang('Activiteit verlopen','Deze activiteit is afgelopen. Je kan hier geen foto\'s meer nemen.')}
-setInterval(async()=>{const a=A;if(!a||beheer||bezig||document.hidden||!$('klaar').hidden||!$('maak').hidden)return;
-  try{const j=await vraag({actie:'live',slug:a.slug,code:a.code});if(A===a&&!bezig&&$('klaar').hidden&&$('maak').hidden){a.mailnodig=j.mailnodig;toonMailvraag()}}catch(e){if(/verlopen/.test(e.message)&&A===a&&!bezig&&$('klaar').hidden)verlopen()}},60000);
+/* elke minuut: laten weten dat dit toestel de photobooth open heeft, en kijken of de activiteit nog loopt.
+   Tijdens de foto's wordt enkel gemeld; de rest wacht tot het startscherm terug is */
+let meldOp=Date.now();
+async function meld(){const a=A;if(!a||document.hidden)return;meldOp=Date.now();const vrij=()=>A===a&&!beheer&&!bezig&&$('klaar').hidden&&$('maak').hidden;
+  try{const j=await vraag({actie:'live',...(beheer&&{beheer}),slug:a.slug,code:a.code,toestel:TOESTEL,tid:TID});if(vrij()){a.mailnodig=j.mailnodig;toonMailvraag()}}catch(e){if(/verlopen/.test(e.message)&&vrij())verlopen()}}
+setInterval(meld,60000);document.addEventListener('visibilitychange',()=>{if(Date.now()-meldOp>45000)meld()});
 async function geenToegang(t,x){$('beheren').hidden=true;$('fouttitel').textContent=t;$('fout').textContent=x;$('opnieuw').hidden=$('kopie').hidden=true;$('naam').hidden=false;$('detail').textContent='';$('melding').hidden=false}
 async function naarLink(){
   if(ot)await stuurOntwerp();
@@ -3118,7 +3144,7 @@ async function naarLink(){
   if(!m)return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.');
   $('beheren').hidden=true;$('opnieuw').hidden=false;$('naam').hidden=true;
   const slug=m[1],oud=await lees('S:'+slug).catch(()=>null),cam=await lees('camera').catch(()=>null);let naam=oud?.naam||slug,mailnodig=false;
-  try{const j=await vraag({actie:'open',...(beheer&&{beheer}),slug,code:m[2]});naam=j.naam;mailnodig=j.mailnodig&&!mijn;S={...beginVoor(naam),...naarNieuw(j.ontwerp)}}
+  try{const j=await vraag({actie:'open',...(beheer&&{beheer}),slug,code:m[2],toestel:TOESTEL,tid:TID});naam=j.naam;mailnodig=j.mailnodig&&!mijn;S={...beginVoor(naam),...naarNieuw(j.ontwerp)}}
   catch(e){$('kies').hidden=true;if(/verlopen/.test(e.message))return verlopen();if(/onbekende activiteit/.test(e.message)){if(bewaarplek.act===h)bewaarplek.act=null;return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.')}S={...beginVoor(naam),...naarNieuw(oud)}}
   S.camera=cam;S.naam=naam;A={slug,code:m[2],naam,mailnodig};$('actnaam').firstChild.textContent=naam;$('actnaam').style.setProperty('--n',Math.max(8,naam.length));if(!beheer)bewaarplek.act=h;document.title='Fotobooth '+naam+(beheer?' (beheer)':'');schrijf('S:'+slug,S).catch(console.warn);
   kleuren();toon('start');rijLeeg();$('kies').hidden=true;
@@ -3128,7 +3154,7 @@ async function naarLink(){
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='57ed3b89cbce';
+const VERSIE='ee5e098e89f0';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
