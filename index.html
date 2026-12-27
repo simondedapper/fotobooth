@@ -104,6 +104,7 @@ a.knop{text-decoration:none;display:inline-flex;align-items:center;min-height:48
 .act h2{font:400 38px/1.1 Limelight;overflow-wrap:anywhere}
 .stand{font-size:20px;margin:8px 0 18px}
 .stand b{font-size:26px}
+.persoon{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #26231f22}.persoon>div{flex:1;min-width:200px;overflow-wrap:anywhere}.persoon span{display:block;font-size:16px}
 .gedeeld{margin-top:14px;border-top:1px solid #26231f22;padding-top:14px}
 .oudact{border-top:1px solid #26231f33;padding:16px 0}
 .oudact h2{font-size:21px}.oudact .stand{font-size:17px;margin:2px 0 10px}.oudact .stand b{font-size:inherit}
@@ -309,7 +310,7 @@ input[type=color]{width:64px;height:48px;border:1.5px solid #26231f77;border-rad
     <button class="knop" id="algemeen">Kopieer de algemene link</button>
   </section>
   <section><details id="oudevak"><summary id="oudetitel">Oude activiteiten</summary><div id="oude"></div></details></section>
-  <section><a id="hoofdmap" class="knop lijn" target="_blank" rel="noopener" hidden>Open de hoofdmap op Drive</a></section>
+  <section><a id="hoofdmap" class="knop lijn" target="_blank" rel="noopener" hidden>Open de hoofdmap op Drive</a><p class="uitleg">Wie toegang heeft tot de hoofdmap, kan bij de foto's van alle activiteiten.</p><div id="hoofdtoegang"></div></section>
 </div></div>
 <div id="melding"><div><h2 id="fouttitel">Klaar voor de fotobooth?</h2><p id="fout">Zet eerst de camera aan. Kies in het venster dat verschijnt voor toestaan.</p><button id="opnieuw" class="knop">Camera aanzetten</button><button id="naam" class="knop" hidden>Naam invullen</button><button id="kopie" class="knop lijn" hidden>Kopieer de link</button><p id="detail"></p></div></div>
 <div id="flits"></div>
@@ -2964,15 +2965,36 @@ function toonActs(){
   // tweede tik als bevestiging
   const zeker=(b,vraagtekst,doe)=>{let t=0;const tekst=b.textContent;b.onclick=async()=>{if(!t){b.textContent=vraagtekst;t=setTimeout(()=>{t=0;b.textContent=tekst},5000);return}clearTimeout(t);t=0;b.disabled=true;b.textContent='Even geduld';await doe();b.disabled=false;b.textContent=tekst}};
   const verplaats=(a,oud)=>async()=>{try{a.oud=(await vraag({actie:'oud',beheer,slug:a.slug,oud})).oud;toonActs();$('beheerstand').textContent=oud?`${a.naam} staat nu bij de oude activiteiten. Gasten kunnen er niet meer in.`:`${a.naam} is weer live. Gasten kunnen er weer in.`}catch{$('beheerstand').textContent='Dat lukte niet. Probeer opnieuw.'}};
+  // wie bij een map kan; zonder a: de hoofdmap
+  const toegangvak=a=>{
+    const d=el('div','gedeeld'),k=el('button','knop lijn','Wie heeft toegang?'),lijst=el('div','toegang'),st=el('p','uitleg');lijst.hidden=true;st.setAttribute('role','status');d.append(k,lijst,st);k.setAttribute('aria-expanded','false');
+    const waar=a?{slug:a.slug}:{};let ronde=0;
+    const laad=async()=>{
+      if(lijst.hidden)return;const r=++ronde;if(!lijst.children.length)st.textContent='Even ophalen.';
+      let j;try{j=await vraag({actie:'toegang',beheer,...waar})}catch{if(r===ronde)st.textContent='De lijst ophalen lukt nu niet. Probeer opnieuw.';return}
+      if(r!==ronde)return;if(st.textContent==='Even ophalen.')st.textContent='';
+      const rang=p=>p.rol==='owner'?0:p.soort==='anyone'?1:2;
+      lijst.replaceChildren(...j.toegang.sort((x,y)=>rang(x)-rang(y)).map(p=>{
+        const rij=el('div','persoon'),t=el('div'),ieder=p.soort==='anyone',naam=ieder?'Iedereen met de link':p.naam||p.mail||'Onbekend';
+        const mag={owner:'Eigenaar',reader:'Kan bekijken',commenter:'Kan bekijken en reageren'}[p.rol]||'Kan ook wijzigen';
+        t.append(el('b','',naam));if(p.mail&&p.mail!==naam)t.append(el('span','',p.mail));
+        t.append(el('span','',ieder?mag+'. Google toont niet wie dit zijn.':mag));if(p.viahoofd&&p.rol!=='owner')t.append(el('span','','Via de hoofdmap. Verwijderen kan onderaan deze pagina.'));
+        rij.append(t);
+        if(p.rol!=='owner'&&!p.viahoofd){const w=el('button','knop lijn',ieder?'Stop met delen':'Verwijder');if(!ieder)w.setAttribute('aria-label','Verwijder '+naam);
+          zeker(w,'Zeker? Tik nog eens',async()=>{try{await vraag({actie:'toegangweg',beheer,...waar,id:p.id});if(ieder&&a?.t){a.t.gedeeld=false;a.deel()}await laad();st.textContent=ieder?'De link werkt niet meer.':naam+' heeft geen eigen toegang meer.'+(j.toegang.some(x=>x.soort==='anyone')?' Met de gedeelde link kan iedereen de map wel nog openen.':'')}catch{st.textContent='Dat lukte niet. Probeer opnieuw.'}});rij.append(w)}
+        return rij}));
+      if(j.toegang.length===1)lijst.append(el('p','uitleg','Verder heeft niemand toegang.'))};
+    k.onclick=()=>{lijst.hidden=!lijst.hidden;k.textContent=lijst.hidden?'Wie heeft toegang?':'Verberg de lijst';k.setAttribute('aria-expanded',!lijst.hidden);st.textContent='';laad()};
+    if(a)a.toegang=laad;return d};
   const deelvak=a=>{
     const d=el('div','gedeeld'),p=el('p'),r=el('div','rij');r.style.marginTop='10px';d.append(p,r);
-    const zet=async aan=>{try{const j=await vraag({actie:'deel',beheer,slug:a.slug,aan});a.t={...a.t,gedeeld:j.gedeeld};teken()}catch{p.textContent='Dat lukte niet. Probeer opnieuw.'}};
+    const zet=async aan=>{try{const j=await vraag({actie:'deel',beheer,slug:a.slug,aan});a.t={...a.t,gedeeld:j.gedeeld};a.deel()}catch{p.textContent='Dat lukte niet. Probeer opnieuw.'}};
     const teken=()=>{
       if(!a.t||a.t.weg){d.hidden=true;return}d.hidden=false;
       if(a.t.gedeeld){p.textContent='De map is gedeeld: wie de link heeft, ziet alle strips.';const k=el('button','knop','Kopieer de link van de map'),s=el('button','knop lijn','Stop met delen');
         k.onclick=async()=>{try{await navigator.clipboard.writeText(a.map);k.textContent='Link gekopieerd'}catch{k.textContent=a.map}};s.onclick=()=>{s.disabled=true;zet(false)};r.replaceChildren(k,s)}
-      else{p.textContent='De map is privé: enkel jij ziet alle strips samen.';const k=el('button','knop lijn','Deel de map met iedereen');zeker(k,'Zeker? Alle strips worden zichtbaar',()=>zet(true));r.replaceChildren(k)}};
-    a.deel=teken;teken();return d};
+      else{p.textContent='De map is privé: enkel jij en wie je zelf toegang gaf, zien alle strips samen.';const k=el('button','knop lijn','Deel de map met iedereen');zeker(k,'Zeker? Alle strips worden zichtbaar',()=>zet(true));r.replaceChildren(k)}};
+    a.deel=()=>{teken();a.toegang?.()};teken();return d};
   const mailvak=a=>{
     const d=el('div','gedeeld'),p=el('p'),r=el('div','rij'),st=el('p','uitleg');r.style.marginTop='10px';st.setAttribute('role','status');const al=el('p');al.style.cssText='margin-top:10px;font-weight:700';d.append(p,r,al,st);
     const zet=async(adres,klaar)=>{st.textContent='Even bewaren.';try{a.mail=(await vraag({actie:'mailzet',beheer,slug:a.slug,adres})).mail;a.mailOp=null;teken();st.textContent=klaar}catch(e){st.textContent=/klopt niet/.test(e.message)?'Dit e-mailadres klopt niet.':'Dat lukte niet. Probeer opnieuw.'}};
@@ -2994,13 +3016,14 @@ function toonActs(){
     const d=el('div','act'),h=el('h2','',a.naam),r=el('div'),l=el('div','links'),x=el('div','rij'),w=el('button','knop lijn','Naam wijzigen'),o=el('button','knop lijn','Naar oude activiteiten');
     l.append(blok('Voor gasten','Foto\'s nemen en enkel de camera en de tijden kiezen.',linkVan(a)),blok('Enkel voor jou','Ook het kader aanpassen. Stuur deze link niet door.',mijnLink(a)));
     w.onclick=()=>hernoem(a,d,h,r);o.onclick=()=>{o.disabled=true;verplaats(a,true)().finally(()=>o.disabled=false)};
-    x.append(mapknop(a),w,o);r.append(stand(a),l,x,mailvak(a),deelvak(a));d.append(h,r);return d}));
+    x.append(mapknop(a),w,o);r.append(stand(a),l,x,mailvak(a),deelvak(a),toegangvak(a));d.append(h,r);return d}));
   const oude=acts.filter(a=>a.oud);
+  if(!$('hoofdtoegang').children.length)$('hoofdtoegang').append(toegangvak());
   $('oudetitel').textContent=`Oude activiteiten (${oude.length})`;$('oudevak').parentElement.hidden=!oude.length;
   $('oude').replaceChildren(...oude.map(a=>{
     const d=el('div','oudact'),x=el('div','rij'),o=el('button','knop lijn','Terug naar live');
     o.onclick=()=>{o.disabled=true;verplaats(a,false)().finally(()=>o.disabled=false)};
-    x.append(mapknop(a),o);d.append(el('h2','',a.naam),stand(a),x,mailvak(a),deelvak(a));return d}));
+    x.append(mapknop(a),o);d.append(el('h2','',a.naam),stand(a),x,mailvak(a),deelvak(a),toegangvak(a));return d}));
 }
 const wanneer=t=>{const d=new Date(t),z={timeZone:'Europe/Brussels'},dag=x=>x.toLocaleDateString('sv-SE',z),uur=d.toLocaleTimeString('nl-BE',{...z,hour:'2-digit',minute:'2-digit'}).replace(':','u');
   return dag(d)===dag(new Date())?'om '+uur:'op '+d.toLocaleDateString('nl-BE',{...z,day:'numeric',month:'long'})+' om '+uur};
@@ -3094,7 +3117,7 @@ async function naarLink(){
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='c8ac0d73ba8c';
+const VERSIE='a2e12cd9666c';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
