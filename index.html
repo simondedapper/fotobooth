@@ -3041,7 +3041,9 @@ async function naarLink(){
   if(s){bewaarplek.beheer=s[2];h=s[1];history.replaceState(null,'','#'+h)}
   const mijn=h.startsWith('ik.')&&h.split('.').length===3;if(mijn)h=h.slice(3);
   const m=h.match(/^([a-z0-9-]+)\.(\w+)$/);
-  beheer=mijn||h==='beheer'?bewaarplek.beheer:null;document.body.classList.toggle('gast',!beheer);toon('start');$('kies').hidden=$('mailvraag').hidden=true;
+  beheer=mijn||h==='beheer'?bewaarplek.beheer:null;document.body.classList.toggle('gast',!beheer);toon('start');$('mailvraag').hidden=true;
+  // de naamvraag blijft staan tot de activiteit geladen is, anders flitst het camerascherm ertussen
+  if(!m||beheer)$('kies').hidden=true;
   if(mijn&&!beheer)return geenToegang('Deze link is enkel voor de beheerder','Open de fotobooth vanaf je beheerpagina, of ga verder met de naam van jullie activiteit.');
   if(beheer&&!mijn){bewaarplek.act=null;return toonBeheer()}
   vraagNaam=false;
@@ -3050,16 +3052,16 @@ async function naarLink(){
   $('beheren').hidden=true;$('opnieuw').hidden=false;$('naam').hidden=true;
   const slug=m[1],oud=await lees('S:'+slug).catch(()=>null),cam=await lees('camera').catch(()=>null);let naam=oud?.naam||slug,mailnodig=false;
   try{const j=await vraag({actie:'open',...(beheer&&{beheer}),slug,code:m[2]});naam=j.naam;mailnodig=j.mailnodig&&!mijn;S={...beginVoor(naam),...naarNieuw(j.ontwerp)}}
-  catch(e){if(/verlopen/.test(e.message))return verlopen();if(/onbekende activiteit/.test(e.message)){if(bewaarplek.act===h)bewaarplek.act=null;return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.')}S={...beginVoor(naam),...naarNieuw(oud)}}
+  catch(e){$('kies').hidden=true;if(/verlopen/.test(e.message))return verlopen();if(/onbekende activiteit/.test(e.message)){if(bewaarplek.act===h)bewaarplek.act=null;return geenToegang('Deze link klopt niet','Kijk of je de volledige link hebt gebruikt, of ga verder met de naam van jullie activiteit.')}S={...beginVoor(naam),...naarNieuw(oud)}}
   S.camera=cam;S.naam=naam;A={slug,code:m[2],naam,mailnodig};if(!beheer)bewaarplek.act=h;document.title='Fotobooth '+naam+(beheer?' (beheer)':'');schrijf('S:'+slug,S).catch(console.warn);
-  kleuren();toon('start');rijLeeg();
+  kleuren();toon('start');rijLeeg();$('kies').hidden=true;
   if(stroom){$('melding').hidden=true;return toonMailvraag()}
   cameraVraag();
   if(camEerder())await startCamera();
 }
 addEventListener('hashchange',()=>{ronde_++;bezig=0;$('flits').className='';naarLink();controleerVersie()});
 /* haalt zelf een nieuwe versie op, maar nooit tijdens foto's, in volledig scherm of terwijl iemand typt */
-const VERSIE='1256941fdd83';
+const VERSIE='75efa5da3913';
 async function controleerVersie(){
   if(!location.protocol.startsWith('http')||!navigator.onLine)return;
   try{
